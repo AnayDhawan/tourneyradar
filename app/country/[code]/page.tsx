@@ -13,16 +13,15 @@ type Props = {
 // not a 200 page that streams a not-found message (a soft 404 that hurts indexing).
 export const dynamicParams = false;
 
-// Refresh hourly. Without this the page is frozen at build time, so events that have already
-// happened stay listed as upcoming until the next deploy.
-export const revalidate = 3600;
+// Refresh daily. Without this the page is frozen at build time, so events that have already
+// happened stay listed as upcoming until the next deploy. A day is enough: the list only
+// changes with the weekly scrape and the date rolling over.
+export const revalidate = 86400;
 
 export async function generateStaticParams() {
-  // Lower case is the canonical form. Upper case (/country/IN) has always worked, so it stays valid.
-  return Object.keys(COUNTRY_NAMES).flatMap((code) => [
-    { code: code.toLowerCase() },
-    { code: code.toUpperCase() },
-  ]);
+  // Lower case is the only form built. Upper case (/country/IN) still works because
+  // middleware.ts redirects it to lower case before it reaches this route.
+  return Object.keys(COUNTRY_NAMES).map((code) => ({ code: code.toLowerCase() }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

@@ -6,8 +6,8 @@ import { COUNTRY_NAMES, getCountryName } from '../../lib/metadata';
 export const alt = 'Chess tournaments by country on TourneyRadar';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
-// The event count changes with every scrape, so refresh the card every 30 minutes.
-export const revalidate = 1800;
+// The event count changes with the weekly scrape, so a daily refresh keeps the card current.
+export const revalidate = 86400;
 
 type Props = {
   params: Promise<{ code: string }>;
