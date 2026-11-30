@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,5 +19,10 @@ export async function POST(request: NextRequest) {
 
   // "max" serves the stale page while the fresh one is built in the background.
   revalidateTag('tournaments', 'max');
+  // Tournament and country pages cache for a week and a day and carry no tag, so expire
+  // them by path. Each page rebuilds on its next visit, so the cost is one write per page
+  // that is actually requested, not one per page that exists.
+  revalidatePath('/tournaments/[id]', 'page');
+  revalidatePath('/country/[code]', 'page');
   return NextResponse.json({ revalidated: true, tag: 'tournaments', at: new Date().toISOString() });
 }

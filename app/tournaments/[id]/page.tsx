@@ -14,12 +14,14 @@ type Props = {
   params: Promise<{ id: string }>;
 };
 
-// Render each tournament on first request, then cache it and refresh it hourly
-// (the same interval as the country pages). A cached render completes before
-// the response starts, so a missing row answers with a real 404. A dynamic
-// render here streams behind app/loading.tsx, so notFound() would run after
+// Render each tournament on first request, then cache it for a week. The data only
+// changes when the weekly scrape runs, and /api/revalidate expires these pages right
+// after it, so a shorter interval would only rewrite unchanged pages. Each rewrite is a
+// metered ISR write, and crawlers reach thousands of these pages. A cached render
+// completes before the response starts, so a missing row answers with a real 404. A
+// dynamic render here streams behind app/loading.tsx, so notFound() would run after
 // the 200 had already been sent.
-export const revalidate = 3600;
+export const revalidate = 604800;
 
 export async function generateStaticParams() {
   return [];
