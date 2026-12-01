@@ -33,7 +33,7 @@
     "@vercel/analytics": "^2.0.1",
     "cheerio": "^1.2.0",
     "leaflet": "^1.9.4",
-    "leaflet.markercluster": "^1.5.3",
+    "leaflet.markercluster": "^2.0.0",
     "next": "^16.4.6",
     "puppeteer": "^25.18.1",
     "react": "19.3.1",
