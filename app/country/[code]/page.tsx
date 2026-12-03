@@ -4,6 +4,7 @@ import Link from 'next/link';
 import BaseLayout from '../../../components/BaseLayout';
 import { generateCountryMetadata, generateBreadcrumbJsonLd, generateEventListJsonLd, getCountryName, serializeJsonLd, COUNTRY_NAMES } from '../../lib/metadata';
 import { supabase } from '@/lib/supabase';
+import { categoryLabel } from '@/lib/tournament-labels';
 
 type Props = {
   params: Promise<{ code: string }>;
@@ -119,7 +120,7 @@ export default async function CountryPage({ params }: Props) {
                     <div style={{ marginBottom: '1rem' }}>
                       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
                         {tournament.fide_rated && <span className="badge badge-fide">FIDE</span>}
-                        <span className="badge">{tournament.category}</span>
+                        <span className="badge">{categoryLabel(tournament.category)}</span>
                       </div>
                       <h3 className="font-display" style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1rem', lineHeight: 1.3 }}>
                         {tournament.name}
