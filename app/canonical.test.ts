@@ -4,10 +4,18 @@ import type { Metadata } from 'next';
 // The server pages below import the Supabase client and client components, which
 // need env vars and a browser build. Only their exported metadata matters here.
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
-vi.mock('@/lib/tournaments', () => ({ queryTournaments: vi.fn() }));
+vi.mock('@/lib/tournaments', () => ({
+  queryTournaments: vi.fn(),
+  getAllUpcomingTournaments: vi.fn(),
+  getTournamentStats: vi.fn(),
+}));
+vi.mock('@/components/BaseLayout', () => ({ default: () => null }));
 vi.mock('./tournaments/TournamentsClient', () => ({ default: () => null }));
 vi.mock('./updates/UpdatesPageClient', () => ({ default: () => null }));
 vi.mock('./docs/DocsPageClient', () => ({ default: () => null }));
+vi.mock('./stats/MonthlyChart', () => ({ default: () => null }));
+vi.mock('./stats/TrafficExplorer', () => ({ default: () => null }));
+vi.mock('./stats/TrafficStats', () => ({ default: () => null }));
 
 // /tournaments builds its metadata per request (search views are noindex), so read it
 // the way Next does, for the plain list with no search parameters.
@@ -29,13 +37,28 @@ const layouts: [string, () => Promise<{ metadata: Metadata }>][] = [
   ['/tournaments', loadTournamentsMetadata],
   ['/updates', () => import('./updates/page')],
   ['/docs', () => import('./docs/page')],
+  ['/api-docs', () => import('./api-docs/layout')],
+  ['/player/login', () => import('./player/login/layout')],
+  // Server pages that read Supabase when they render. Only their metadata export is
+  // imported here, with the data layer mocked above (#273).
+  ['/dataset', () => import('./dataset/page')],
+  ['/stats', () => import('./stats/page')],
+  ['/status', () => import('./status/page')],
+  ['/status/detail', () => import('./status/detail/page')],
 ];
 
-describe('client page canonical URLs', () => {
+describe('static page canonical URLs', () => {
   it.each(layouts)('%s has its own canonical URL', async (path, load) => {
     const { metadata } = await load();
     expect(metadata.alternates?.canonical).toBe(`https://www.tourneyradar.com${path}`);
     expect(metadata.openGraph).toMatchObject({ url: `https://www.tourneyradar.com${path}` });
+  });
+
+  // The root layout's title template adds " | TourneyRadar", so a page title that
+  // names the site itself renders it twice (#279).
+  it.each(layouts)('%s does not repeat the site name in its title', async (_path, load) => {
+    const { metadata } = await load();
+    expect(String(metadata.title)).not.toContain('TourneyRadar');
   });
 });
 
@@ -60,6 +83,21 @@ describe('/tournaments search views', () => {
 
   it('keeps the canonical URL on /tournaments for filtered views', async () => {
     expect((await metadataFor({ q: 'paris' })).alternates?.canonical).toBe('https://www.tourneyradar.com/tournaments');
+    expect((await metadataFor({ q: 'paris', page: '3' })).alternates?.canonical).toBe('https://www.tourneyradar.com/tournaments');
+  });
+
+  // #274: a later page of the plain list is its own page, not a copy of page 1.
+  it('makes later pages of the plain list canonical to themselves', async () => {
+    const meta = await metadataFor({ page: '2' });
+    expect(meta.alternates?.canonical).toBe('https://www.tourneyradar.com/tournaments?page=2');
+    expect(meta.openGraph).toMatchObject({ url: 'https://www.tourneyradar.com/tournaments?page=2' });
+    expect(String(meta.title)).toContain('Page 2');
+  });
+
+  it('uses the plain URL for page 1 and for a malformed page value', async () => {
+    for (const page of ['1', '0', '-4', 'abc']) {
+      expect((await metadataFor({ page })).alternates?.canonical).toBe('https://www.tourneyradar.com/tournaments');
+    }
   });
 });
 
