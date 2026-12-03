@@ -73,7 +73,7 @@ export default function Footer() {
       <div className="footer-grid" style={{ maxWidth: "1200px", margin: "0 auto", padding: "4rem 1.5rem" }}>
         {/* Brand + CTA */}
         <div>
-          <Link href="/" style={{ textDecoration: "none", display: "inline-flex", gap: "0.75rem", marginBottom: "0.5rem" }}>
+          <Link href="/" prefetch={false} style={{ textDecoration: "none", display: "inline-flex", gap: "0.75rem", marginBottom: "0.5rem" }}>
             <h3 className="font-display" style={{
               fontSize: "1.5rem",
               fontWeight: 800,

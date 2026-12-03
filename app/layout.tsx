@@ -77,7 +77,6 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
-      { url: '/favicon.svg', type: 'image/svg+xml' },
       { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
     ],
     apple: [
@@ -90,6 +89,14 @@ export const metadata: Metadata = {
     canonical: 'https://www.tourneyradar.com',
   },
 };
+
+const SUPABASE_ORIGIN = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : null;
+  } catch {
+    return null;
+  }
+})();
 
 export default function RootLayout({
   children,
@@ -113,11 +120,16 @@ export default function RootLayout({
           }}
         />
         {/* FAVICON - Must be first for Google to pick up */}
+        {/* No SVG icon: favicon.svg is 117 KB (an embedded raster), and browsers that support
+            SVG icons picked it over the 6 KB PNG on every first visit (#286). */}
         <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/site.webmanifest" />
+
+        {/* Every page talks to Supabase from the browser (auth, saves); open the connection
+            while the HTML is still parsing (#286). */}
+        {SUPABASE_ORIGIN && <link rel="preconnect" href={SUPABASE_ORIGIN} crossOrigin="anonymous" />}
 
         {/* Theme */}
         <meta name="theme-color" content="#3b82f6" />

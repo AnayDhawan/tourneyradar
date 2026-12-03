@@ -191,7 +191,9 @@ export default function SiteNav({ onMenuClick, menuOpen = false }: SiteNavProps)
   return (
     <nav className="home-nav">
       <div className="nav-container">
-        <Link href="/" className="nav-brand font-display" style={{ textDecoration: "none" }}>
+        {/* prefetch off: the homepage payload carries every tournament on the map (about 80 KB),
+            and prefetching it from every page cost mobile visitors bandwidth and main-thread time (#286). */}
+        <Link href="/" prefetch={false} className="nav-brand font-display" style={{ textDecoration: "none" }}>
           TourneyRadar
         </Link>
 
