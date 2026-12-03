@@ -11,6 +11,7 @@ import { useThemePreference } from "@/lib/theme";
 import MobileNavDrawer from "@/components/MobileNavDrawer";
 import SiteNav from "@/components/SiteNav";
 import WishlistCalendarFeed from "@/components/WishlistCalendarFeed";
+import { categoryLabel } from "@/lib/tournament-labels";
 
 type WishlistTournament = {
   id: string;
@@ -155,7 +156,7 @@ export default function WishlistPage() {
                       {formatDate(t.date)} • {t.location}, {t.state}
                     </p>
                     <p style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>
-                      {t.category} {t.source && `• Source: ${t.source}`}
+                      {categoryLabel(t.category)} {t.source && `• Source: ${t.source}`}
                     </p>
                   </div>
                   <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>

@@ -18,6 +18,7 @@ import MobileNavDrawer from "@/components/MobileNavDrawer";
 import SiteNav from "@/components/SiteNav";
 import Hero from "@/components/Hero";
 import ReferralCapture from "@/components/ReferralCapture";
+import { categoryLabel } from '@/lib/tournament-labels';
 
 const MapContainer = dynamic(
   () => import("react-leaflet").then((m) => m.MapContainer),
@@ -695,7 +696,7 @@ export default function HomePageClient({ initialTournaments, stats }: Props) {
                           </td>
                           <td data-label="Date" style={{ fontWeight: 600 }}>{formatDate(t.date)}</td>
                           <td data-label="Category">
-                            <span className="badge">{t.category}</span>
+                            <span className="badge">{categoryLabel(t.category)}</span>
                           </td>
                           <td>
                             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>

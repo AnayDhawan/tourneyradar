@@ -8,3 +8,9 @@ updates:
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # 2.0.0 drops dist/MarkerCluster.css and dist/MarkerCluster.Default.css, which
+      # components/MapPreviewCard.tsx imports, so the build fails (PR #306). Move to 2.x
+      # by hand together with those imports.
+      - dependency-name: "leaflet.markercluster"
+        update-types: ["version-update:semver-major"]

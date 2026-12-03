@@ -12,6 +12,7 @@ import { useToast } from "@/components/Toast";
 import MobileNavDrawer from "@/components/MobileNavDrawer";
 import SiteNav from "@/components/SiteNav";
 import FideRatingChart, { type FideRatingPoint } from "./FideRatingChart";
+import { categoryLabel } from "@/lib/tournament-labels";
 
 type WishlistTournament = {
   id: string;
@@ -253,7 +254,7 @@ export default function PlayerDashboardPage() {
                           {formatDate(t.date)} • {t.location || t.city}{t.state ? `, ${t.state}` : ""}
                         </p>
                         <p style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>
-                          {t.category}
+                          {categoryLabel(t.category)}
                         </p>
                       </div>
                       <Link href={`/tournaments/${t.id}`} className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", textDecoration: "none" }}>
@@ -377,7 +378,7 @@ export default function PlayerDashboardPage() {
                       {formatDate(t.date)} • {t.location}, {t.state}
                     </p>
                     <p style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>
-                      {t.category}
+                      {categoryLabel(t.category)}
                     </p>
                   </div>
                   <Link href={`/tournaments/${t.id}`} className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", textDecoration: "none" }}>

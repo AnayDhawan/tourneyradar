@@ -18,7 +18,7 @@ export default function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
       marginBottom: "1.5rem",
       flexWrap: "wrap"
     }}>
-      <Link href="/" style={{ color: "var(--text-secondary)", textDecoration: "none" }}>
+      <Link href="/" prefetch={false} style={{ color: "var(--text-secondary)", textDecoration: "none" }}>
         Home
       </Link>
       {items.map((item, index) => (

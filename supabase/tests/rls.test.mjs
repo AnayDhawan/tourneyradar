@@ -292,6 +292,22 @@ describe("feedback", () => {
     await denied("anon", null, "insert into public.feedback (rating, comment, page_url) values (5, repeat('x', 100000), '/x')", [], "23514");
     await denied("anon", null, "insert into public.feedback (rating, page_url) values (5, repeat('x', 100000))", [], "23514");
   });
+  // #270: a "wrong info" report about one tournament, from a signed-out visitor.
+  const report = "insert into public.feedback (kind, tournament_id, rating, comment, page_url) values ($1, $2, $3, $4, '/tournaments/t1')";
+
+  it("anon can file a data report with no rating", async () => {
+    assert.equal(await affected("anon", null, report, ["data_problem", "t1", null, "Wrong venue"]), 1);
+  });
+
+  it("a data report needs a tournament and some text", async () => {
+    await denied("anon", null, report, ["data_problem", null, null, "Wrong venue"], "23514");
+    await denied("anon", null, report, ["data_problem", "t1", null, "   "], "23514");
+  });
+
+  it("a rating still needs a rating, and the kind must be known", async () => {
+    await denied("anon", null, report, ["rating", null, null, "hi"], "23514");
+    await denied("anon", null, report, ["spam", "t1", 5, "hi"], "23514");
+  });
 });
 
 describe("docs", () => {

@@ -8,6 +8,7 @@ import { useToast } from "@/components/Toast";
 import { downloadTournamentIcs } from "@/lib/ics";
 import { browserShareEnvironment, buildTournamentShare, shareTournament } from "@/lib/share";
 import { trackEvent } from "@/lib/track";
+import { categoryLabel, detailsCheckedLabel } from "@/lib/tournament-labels";
 
 interface Tournament {
   id: string;
@@ -28,6 +29,7 @@ interface Tournament {
   source_url?: string;
   external_link?: string;
   source?: string;
+  scraped_at?: string | null;
 }
 
 interface Props {
@@ -88,6 +90,7 @@ export default function TournamentDetailClient({ tournament }: Props) {
     );
   }
 
+  const checked = detailsCheckedLabel(tournament.scraped_at);
   const dateDisplay = tournament.end_date && tournament.end_date !== tournament.date
     ? `${formatDate(tournament.date)} - ${formatDate(tournament.end_date)}`
     : formatDate(tournament.date);
@@ -128,13 +131,24 @@ export default function TournamentDetailClient({ tournament }: Props) {
                 <InfoRow label="Organizer" value={tournament.organizer_name || ""} />
                 <InfoRow label="Rounds" value={tournament.rounds?.toString() || ""} />
                 <InfoRow label="Format" value={tournament.format || ""} />
-                <InfoRow label="Category" value={tournament.category || ""} />
+                <InfoRow label="Category" value={categoryLabel(tournament.category)} />
                 <InfoRow label="FIDE Rated" value={tournament.fide_rated ? "Yes" : "No"} />
                 <InfoRow label="Rating" value={ratingDisplay(tournament.min_rating, tournament.max_rating)} />
                 <InfoRow label="Source" value={tournament.source || ""} />
               </tbody>
             </table>
           </div>
+
+          <p style={{ marginBottom: "1.5rem", fontSize: "0.875rem", color: "var(--text-secondary)" }}>
+            {checked ? `${checked}. ` : ""}
+            Dates and entry details can change, so confirm them on the organizer&apos;s page before you travel.{" "}
+            <Link
+              href={`/feedback?type=data&tournament=${encodeURIComponent(tournament.id)}&from=${encodeURIComponent(`/tournaments/${tournament.id}`)}`}
+              style={{ color: "var(--primary-text)", textDecoration: "underline" }}
+            >
+              Report wrong info
+            </Link>
+          </p>
 
           <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
             <SaveButton tournamentId={tournament.id} showLabel />

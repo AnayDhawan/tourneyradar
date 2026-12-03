@@ -14,15 +14,36 @@ const baseMetadata = generateStaticPageMetadata(
   'Browse and filter 1,000+ upcoming chess tournaments worldwide. Filter by country, format, date, and FIDE rating status.',
 );
 
+const LIST_URL = 'https://www.tourneyradar.com/tournaments';
+
 // Search and rating views are unlimited in number and duplicate the plain list, so they
-// stay out of the index. The canonical URL already points at /tournaments.
+// stay out of the index with their canonical URL on /tournaments.
+//
+// Later pages of the plain list (?page=2 and on) are each canonical to themselves (#274).
+// Pointing them at page 1 tells search engines that page 2 is a copy of page 1, which it
+// is not, and they then drop it and the links on it. Tournament pages are in the sitemap
+// as well, so this only decides whether the list pages themselves can be indexed. Page 1
+// and any malformed page value use the plain /tournaments URL.
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const sp = await searchParams;
   const filtered = isFilteredList({
     q: sp.q || '',
     ratingPresent: parseRatingParam(sp.rating).present,
   });
-  return filtered ? { ...baseMetadata, robots: { index: false, follow: true } } : baseMetadata;
+  if (filtered) return { ...baseMetadata, robots: { index: false, follow: true } };
+
+  const page = parseListPage(sp.page);
+  if (page === 1) return baseMetadata;
+
+  const url = `${LIST_URL}?page=${page}`;
+  const title = `Browse Chess Tournaments, Page ${page}`;
+  return {
+    ...baseMetadata,
+    title,
+    alternates: { canonical: url },
+    openGraph: { ...baseMetadata.openGraph, title: `${title} | TourneyRadar`, url },
+    twitter: { ...baseMetadata.twitter, title: `${title} | TourneyRadar` },
+  };
 }
 
 export default async function TournamentsPage({ searchParams }: { searchParams: SearchParams }) {

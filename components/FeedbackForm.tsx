@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/Toast";
 import { trackEvent } from "@/lib/track";
+import { buildFeedbackRow, reportIssueUrl, type FeedbackKind } from "@/lib/feedback";
 
 const MAX_RATING = 5;
 const REPO_URL = "https://github.com/AnayDhawan/tourneyradar";
@@ -16,13 +17,18 @@ type Props = {
   subtitle?: string;
   /** Called right after a successful submit, e.g. so a modal can close itself. */
   onSubmitted?: () => void;
+  /** "data_problem" turns the form into a "wrong info" report about one tournament (#270). */
+  kind?: FeedbackKind;
+  /** The tournament a data report is about. */
+  tournamentId?: string;
 };
 
 // Shared star-rating + optional-comment + submit UI, used by both the
 // dedicated /feedback page (linked from About) and the full-screen popup
 // (FeedbackPrompt) so the actual insert-into-Supabase logic lives in one
 // place rather than two.
-export default function FeedbackForm({ fromPage, title, subtitle, onSubmitted }: Props) {
+export default function FeedbackForm({ fromPage, title, subtitle, onSubmitted, kind = "rating", tournamentId }: Props) {
+  const isReport = kind === "data_problem";
   const { user, userType } = useAuth();
   const { showToast } = useToast();
 
@@ -31,22 +37,27 @@ export default function FeedbackForm({ fromPage, title, subtitle, onSubmitted }:
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  // A report that could not be saved (for example before its migration is applied)
+  // is offered as a prefilled GitHub issue instead of being lost.
+  const [failed, setFailed] = useState(false);
 
   const displayed = hover || rating;
 
+  const canSubmit = isReport ? comment.trim().length > 0 : rating >= 1;
+
   const handleSubmit = useCallback(async () => {
-    if (rating < 1 || submitting) return;
+    if (!canSubmit || submitting) return;
+    const playerId = userType === "player" ? (user?.id ?? null) : null;
+    const built = buildFeedbackRow({ kind, playerId, rating, comment, pageUrl: fromPage, tournamentId });
+    if ("error" in built) {
+      showToast(built.error, "error");
+      return;
+    }
     setSubmitting(true);
     try {
-      const playerId = userType === "player" ? (user?.id ?? null) : null;
-      const { error } = await supabase.from("feedback").insert({
-        player_id: playerId,
-        rating,
-        comment: comment.trim() || null,
-        page_url: fromPage,
-      });
+      const { error } = await supabase.from("feedback").insert(built.row);
       if (error) throw error;
-      trackEvent("feedback_submitted", { rating, page: fromPage });
+      trackEvent(isReport ? "data_report_submitted" : "feedback_submitted", isReport ? { page: fromPage } : { rating, page: fromPage });
       try {
         localStorage.setItem("tr_feedback_ok", "1");
       } catch {
@@ -56,11 +67,44 @@ export default function FeedbackForm({ fromPage, title, subtitle, onSubmitted }:
       onSubmitted?.();
     } catch (err) {
       console.error("Feedback submit failed:", err);
-      showToast("Couldn't send feedback. Please try again.", "error");
+      if (isReport) setFailed(true);
+      else showToast("Couldn't send feedback. Please try again.", "error");
     } finally {
       setSubmitting(false);
     }
-  }, [rating, submitting, comment, fromPage, user, userType, showToast, onSubmitted]);
+  }, [canSubmit, submitting, kind, rating, comment, fromPage, tournamentId, isReport, user, userType, showToast, onSubmitted]);
+
+  if (isReport && done) {
+    return (
+      <div className="feedback-card-thanks">
+        <h1 className="font-display feedback-title">Thanks, report sent</h1>
+        <p className="feedback-subtitle">A maintainer checks it against the organizer&apos;s page and fixes the listing.</p>
+        <Link href={fromPage} style={{ marginTop: "1.25rem", fontSize: "0.875rem", color: "var(--text-secondary)" }}>
+          Back to the tournament
+        </Link>
+      </div>
+    );
+  }
+
+  if (isReport && failed && tournamentId) {
+    return (
+      <div className="feedback-card-thanks">
+        <h1 className="font-display feedback-title">Couldn&apos;t save the report</h1>
+        <p className="feedback-subtitle">
+          You can file it on GitHub instead. Your text is already filled in.
+        </p>
+        <a
+          href={reportIssueUrl(tournamentId, comment, fromPage)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn btn-primary"
+          style={{ textDecoration: "none", marginTop: "1.5rem" }}
+        >
+          Open a GitHub issue
+        </a>
+      </div>
+    );
+  }
 
   if (done) {
     return (
@@ -93,11 +137,17 @@ export default function FeedbackForm({ fromPage, title, subtitle, onSubmitted }:
 
   return (
     <div>
-      <h1 className="font-display feedback-title">{title ?? "How's TourneyRadar working for you?"}</h1>
+      <h1 className="font-display feedback-title">
+        {title ?? (isReport ? "Report wrong info" : "How's TourneyRadar working for you?")}
+      </h1>
       <p className="feedback-subtitle">
-        {subtitle ?? "Rate your experience and tell us what to fix or build next. Takes 30 seconds."}
+        {subtitle ??
+          (isReport
+            ? "What is wrong with this tournament's details? A date, venue, format or link. A maintainer checks every report."
+            : "Rate your experience and tell us what to fix or build next. Takes 30 seconds.")}
       </p>
 
+      {!isReport && (
       <div role="group" aria-label="Rating" className="feedback-stars">
         {Array.from({ length: MAX_RATING }, (_, i) => i + 1).map((n) => (
           <button
@@ -115,13 +165,15 @@ export default function FeedbackForm({ fromPage, title, subtitle, onSubmitted }:
           </button>
         ))}
       </div>
+      )}
 
       <textarea
         value={comment}
         onChange={(e) => setComment(e.target.value)}
-        placeholder="Anything we should know? (optional)"
+        placeholder={isReport ? "For example: the start date is 14 March, not 12 March." : "Anything we should know? (optional)"}
         rows={4}
-        aria-label="Feedback comment"
+        maxLength={4000}
+        aria-label={isReport ? "What is wrong" : "Feedback comment"}
         className="feedback-textarea"
       />
 
@@ -129,9 +181,9 @@ export default function FeedbackForm({ fromPage, title, subtitle, onSubmitted }:
         type="button"
         className="btn btn-primary feedback-submit-btn"
         onClick={handleSubmit}
-        disabled={rating < 1 || submitting}
+        disabled={!canSubmit || submitting}
       >
-        {submitting ? "Sending…" : "Submit feedback"}
+        {submitting ? "Sending…" : isReport ? "Send report" : "Submit feedback"}
       </button>
     </div>
   );

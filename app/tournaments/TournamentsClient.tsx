@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { MAX_FILTER_RATING, MIN_FILTER_RATING, savedRatingOf, type RatingParam } from "@/lib/rating-filter";
 import { formatDistance, sortByDistance } from "@/lib/distance";
 import { useNearestSort } from "@/lib/useNearestSort";
+import { categoryLabel } from '@/lib/tournament-labels';
 
 interface Tournament {
   id: string;
@@ -287,7 +288,7 @@ export default function TournamentsClient({ initialTournaments, page, totalPages
                         </span>
                       )}
                       {tournament.fide_rated && <span className="badge badge-fide">FIDE</span>}
-                      <span className="badge">{tournament.category}</span>
+                      <span className="badge">{categoryLabel(tournament.category)}</span>
                       {isClient && getCountdown(tournament.date) && (
                         <span style={{
                           marginLeft: "auto",

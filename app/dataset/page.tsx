@@ -132,7 +132,9 @@ export default async function DatasetPage() {
             </div>
             <p style={{ ...bodyText, marginTop: "1rem", fontSize: "0.875rem" }}>
               Internal-only fields (organizer contact details, join keys, free-text venue fields)
-              are left out. Full column meanings are documented in{" "}
+              are left out. <code className="inline-code">category</code> is empty when Chess-Results
+              lists no time-control marker for the event; the site shows those as &ldquo;Format not
+              listed&rdquo; rather than guessing. Full column meanings are documented in{" "}
               <a href={SCRAPING_ARCHITECTURE_URL} target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary)", fontWeight: 600 }}>
                 the scraping architecture writeup
               </a>.

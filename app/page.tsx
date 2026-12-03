@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache';
+import { preconnect } from 'react-dom';
 import HomePageClient from './HomePageClient';
 import { generateOrganizationJsonLd, generateWebsiteJsonLd, serializeJsonLd } from '@/app/lib/metadata';
 import { supabase } from '@/lib/supabase';
@@ -51,7 +52,12 @@ const getCachedStats = unstable_cache(
   { revalidate: 1800, tags: ['tournaments'] }
 );
 
+// The homepage map preview loads OpenStreetMap tiles as soon as it mounts; connecting to the
+// tile hosts while the page parses saves a round trip on each (#286).
+const TILE_HOSTS = ['https://a.tile.openstreetmap.org', 'https://b.tile.openstreetmap.org', 'https://c.tile.openstreetmap.org'];
+
 export default async function HomePage() {
+  for (const host of TILE_HOSTS) preconnect(host);
   const [tournaments, stats] = await Promise.all([
     getCachedTournaments(),
     getCachedStats()

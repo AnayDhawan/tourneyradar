@@ -6,15 +6,9 @@ import { signInFakePlayer, supabaseUrl } from "./support/mock-supabase";
 // mocks (see support/mock-supabase.ts) and POST /api/tournaments/submit
 // intercepted, so no row is written and no email is sent.
 //
-// The "approve" half is deliberately not a browser step. Approval is a
-// moderator CLI action (scripts/review-submissions.ts) that needs the service
-// role key and writes to the database; no page, button or API route exists for
-// it in the app, and the logic lives in that script rather than in lib/. What
-// the browser can prove is that a submission leaves the form as a request the
-// server accepts for review (the pending state), which is asserted below. The
-// pending-row shape and validation are covered by lib/tournament-submission.test.ts
-// and app/api/tournaments/submit/route.test.ts. Approving a real submission
-// against the live project remains an owner step.
+// The "approve" half is in submission-approval.spec.ts: the moderation dashboard
+// (#263) made approval a browser step. The pending-row shape and validation are
+// covered by lib/tournament-submission.test.ts and app/api/tournaments/submit/route.test.ts.
 
 const url = supabaseUrl();
 
