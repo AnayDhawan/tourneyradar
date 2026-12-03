@@ -35,6 +35,21 @@ its remaining blocking time (the React runtime chunk runs for about 3.5 s on the
 Sending the map a slimmer row would cut it; that changes the homepage filters, so it is its own
 piece of work.
 
-## After
+## After (2026-12-03, production at 0ccf2c1, median of three runs per page)
 
-Filled in after the fixes deploy.
+| Page | Performance | Accessibility | Best practices | SEO | FCP | LCP | TBT | CLS | Page weight |
+|---|---|---|---|---|---|---|---|---|---|
+| `/` | 44 (was 44) | 96 (was 100) | 96 (was 93) | 100 | 1.8 s | 7.0 s | 3,000 ms | 0.031 | 838 KiB (was 1,005) |
+| `/tournaments` | 63 (was 61) | 98 | 100 | 100 | 1.0 s | 4.5 s | 1,010 ms | 0 | 495 KiB (was 660) |
+| `/tournaments/cr_1551275` | 82 (was 83) | 98 | 100 | 100 | 1.3 s | 3.5 s | 340 ms | 0 | 379 KiB (was 536) |
+
+What moved and what did not:
+
+- Page weight fell by 17 to 29 percent on all three pages: the homepage payload is no longer prefetched
+  from the list and tournament pages, and the 117 KB favicon is gone.
+- `uses-rel-preconnect` passes on every page (it was about 300 ms on each).
+- The performance scores are within run-to-run noise. The three runs per page spread by up to 12 points,
+  and the "before" row is a single run. On the homepage, total blocking time is still the React runtime
+  hydrating the full tournament list (the "left for later" item above), which these changes do not touch.
+- The homepage accessibility dip is `target-size` on the map preview's cluster markers, which overlap or
+  not depending on that day's data. It is not from these changes.
