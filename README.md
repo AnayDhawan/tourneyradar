@@ -16,6 +16,10 @@
 
 **[tourneyradar.com](https://www.tourneyradar.com)**
 
+<img src="./docs/media/director-mode.gif" alt="The TourneyRadar landing page, the tournament map, a pin clicked and its tournament page" width="720">
+
+*The live site, filmed in director mode with [openvidstudio](https://github.com/AnayDhawan/openvidstudio): real captures under a moving camera.*
+
 </div>
 
 ---
