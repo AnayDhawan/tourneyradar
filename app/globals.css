@@ -22,9 +22,6 @@
       --primary-text: #2563EB;
       --secondary: #0F172A; /* Rich Dark */
       --accent: #F59E0B; /* Golden Orange */
-      /* Amber used as text on the light surfaces (the homepage hero headline).
-         #F59E0B on white is 2.2:1; #D97706 is 3.2:1, enough for large text. */
-      --accent-text: #D97706;
       /* Hero gradient's dark anchor - deliberately NOT redefined in
          [data-theme="dark"] below. The hero is a fixed brand-blue surface,
          not theme-reactive; --secondary flips to white in dark mode for
@@ -57,7 +54,6 @@
       --primary-text: #93C5FD;
       --secondary: #FFFFFF;
       --accent: #FBBF24;
-      --accent-text: #FBBF24;
       --background: #0F172A;
       --surface: #1E293B;
       --surface-elevated: #334155;
@@ -2077,7 +2073,7 @@ body > div[style*="position: fixed"][style*="bottom"][style*="left"] {
 }
 
 .home-hero-title .highlight {
-  color: var(--accent-text);
+  color: var(--primary);
 }
 
 .home-hero-description {
