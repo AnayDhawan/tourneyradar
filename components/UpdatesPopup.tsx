@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ChangelogRelease } from "@/lib/changelog";
 
 const STORAGE_KEY = "tr_last_seen_update";
@@ -15,6 +16,8 @@ const STORAGE_KEY = "tr_last_seen_update";
  */
 export default function UpdatesPopup({ latestRelease }: { latestRelease: ChangelogRelease | null }) {
   const [visible, setVisible] = useState(false);
+  // Not inside the widget other sites frame (/embed).
+  const embedded = usePathname()?.startsWith("/embed") ?? false;
 
   useEffect(() => {
     if (!latestRelease) return;
@@ -45,7 +48,7 @@ export default function UpdatesPopup({ latestRelease }: { latestRelease: Changel
     if (seen !== latestRelease.version) setVisible(true);
   }, [latestRelease]);
 
-  if (!visible || !latestRelease) return null;
+  if (embedded || !visible || !latestRelease) return null;
 
   const dismiss = () => {
     setVisible(false);

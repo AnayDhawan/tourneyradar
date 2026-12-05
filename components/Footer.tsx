@@ -13,6 +13,7 @@ const EXPLORE_LINKS = [
   { href: "/docs", label: "Docs" },
   { href: "/updates", label: "Updates" },
   { href: "/api-docs", label: "API Docs" },
+  { href: "/widget", label: "Widget" },
 ];
 
 const ACCOUNT_LINKS = [
