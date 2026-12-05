@@ -25,8 +25,10 @@ for geocoding.
 ## Adding a new data source
 
 The biggest way to contribute is adding a new tournament data source.
-Chess-Results is the current only source, but FIDE, national federation
-websites, and Lichess broadcast data are all viable additions.
+Chess-Results is the main source. The English Chess Federation calendar is the second
+(`scripts/scrape-ecf.ts`, `lib/ecf.ts`, switched on in the weekly workflow by the `ENABLE_ECF`
+repository variable), and other national federation websites and Lichess broadcast data are
+viable additions. `scripts/scrape-ecf.ts` is a worked example of a JSON-API source.
 
 **Propose it first.** Open a [Discussion](https://github.com/AnayDhawan/tourneyradar/discussions)
 or file a [New scraper source](./.github/ISSUE_TEMPLATE/new_scraper.md) issue before
