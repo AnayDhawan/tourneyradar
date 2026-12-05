@@ -10,6 +10,8 @@ import { browserShareEnvironment, buildTournamentShare, shareTournament } from "
 import { trackEvent } from "@/lib/track";
 import { categoryLabel, detailsCheckedLabel } from "@/lib/tournament-labels";
 import { sourceLabel, sourceLinkText } from "@/lib/sources";
+import VerifiedBadge from "@/components/VerifiedBadge";
+import { isVerifiedTournament, VERIFIED_TITLE } from "@/lib/verified";
 
 interface Tournament {
   id: string;
@@ -124,6 +126,13 @@ export default function TournamentDetailClient({ tournament }: Props) {
       <section className="tournament-section">
         <div className="section-container" style={{ maxWidth: "800px" }}>
           
+          {isVerifiedTournament(tournament) && (
+            <p style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1rem", fontSize: "0.875rem", color: "var(--text-secondary)" }}>
+              <VerifiedBadge tournament={tournament} />
+              {VERIFIED_TITLE}.
+            </p>
+          )}
+
           <div className="card" style={{ marginBottom: "1.5rem" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <tbody>
