@@ -12,6 +12,7 @@ import { MAX_FILTER_RATING, MIN_FILTER_RATING, savedRatingOf, type RatingParam }
 import { formatDistance, sortByDistance } from "@/lib/distance";
 import { useNearestSort } from "@/lib/useNearestSort";
 import { categoryLabel } from '@/lib/tournament-labels';
+import VerifiedBadge from "@/components/VerifiedBadge";
 
 interface Tournament {
   id: string;
@@ -25,6 +26,7 @@ interface Tournament {
   country_code?: string;
   category?: string;
   fide_rated?: boolean;
+  source?: string | null;
   source_url?: string;
   external_link?: string;
   organizer_name?: string;
@@ -287,6 +289,7 @@ export default function TournamentsClient({ initialTournaments, page, totalPages
                           NEW
                         </span>
                       )}
+                      <VerifiedBadge tournament={tournament} />
                       {tournament.fide_rated && <span className="badge badge-fide">FIDE</span>}
                       <span className="badge">{categoryLabel(tournament.category)}</span>
                       {isClient && getCountdown(tournament.date) && (

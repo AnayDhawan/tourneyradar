@@ -19,6 +19,7 @@ import SiteNav from "@/components/SiteNav";
 import Hero from "@/components/Hero";
 import ReferralCapture from "@/components/ReferralCapture";
 import { categoryLabel } from '@/lib/tournament-labels';
+import VerifiedBadge from "@/components/VerifiedBadge";
 
 const MapContainer = dynamic(
   () => import("react-leaflet").then((m) => m.MapContainer),
@@ -46,6 +47,7 @@ interface Tournament {
   country_code?: string;
   category?: string;
   fide_rated?: boolean;
+  source?: string | null;
   lat?: number;
   lng?: number;
   source_url?: string;
@@ -668,6 +670,7 @@ export default function HomePageClient({ initialTournaments, stats }: Props) {
                         <tr key={t.id} className="table-row">
                           <td>
                             <div style={{ fontWeight: 800, color: "var(--text-primary)" }}>
+                              <VerifiedBadge tournament={t} />
                               {(t.fide_rated || t.name.toLowerCase().includes('fide')) && (
                                 <span className="badge badge-fide">FIDE</span>
                               )}

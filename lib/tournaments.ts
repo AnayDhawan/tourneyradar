@@ -22,6 +22,8 @@ export interface TournamentListItem {
   country_code?: string;
   category?: string;
   fide_rated?: boolean;
+  /** Where the row came from; organizer submissions get the Verified badge (lib/verified.ts). */
+  source?: string | null;
   min_rating?: number | null;
   max_rating?: number | null;
   lat?: number;
@@ -61,6 +63,7 @@ const TOURNAMENT_SELECT_FIELDS = `
   max_rating,
   lat,
   lng,
+  source,
   source_url,
   external_link,
   location,

@@ -5,6 +5,7 @@ import BaseLayout from '../../../components/BaseLayout';
 import { generateCountryMetadata, generateBreadcrumbJsonLd, generateEventListJsonLd, getCountryName, serializeJsonLd, COUNTRY_NAMES } from '../../lib/metadata';
 import { supabase } from '@/lib/supabase';
 import { categoryLabel } from '@/lib/tournament-labels';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 type Props = {
   params: Promise<{ code: string }>;
@@ -46,7 +47,7 @@ async function getTournaments(countryCode: string) {
   
   const { data, error } = await supabase
     .from('tournaments')
-    .select('id, name, date, end_date, city, state, country_code, category, fide_rated')
+    .select('id, name, date, end_date, city, state, country_code, category, fide_rated, source')
     .eq('country_code', countryCode.toUpperCase())
     .gte('date', today)
     .eq('status', 'published')
@@ -119,6 +120,7 @@ export default async function CountryPage({ params }: Props) {
                   <div key={tournament.id} className="card" style={{ display: 'flex', flexDirection: 'column' }}>
                     <div style={{ marginBottom: '1rem' }}>
                       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
+                        <VerifiedBadge tournament={tournament} />
                         {tournament.fide_rated && <span className="badge badge-fide">FIDE</span>}
                         <span className="badge">{categoryLabel(tournament.category)}</span>
                       </div>

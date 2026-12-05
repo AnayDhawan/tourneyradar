@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- "Verified" badge on tournaments the organizer sent in through `/submit` and a moderator approved, on the list, home table, country pages and the tournament page (with the reason spelled out). Approval is the only way a submission gets published, so the badge needs no new column; scraped rows are never marked.
 - `/tournaments` rating filter (`?rating=1450`): shows events a player of that rating can enter, always keeping events with no rating limit. Signed-in players start from their saved rating (#266).
 - "Nearest first" button on `/tournaments` sorts the current page by distance from the viewer. The browser location is requested only after the click and stays in the page (no server, analytics, URL or storage); rows without coordinates sort last (#267).
 - Private calendar feed of a player's saved tournaments: subscribe from the wishlist page at an unguessable `/api/calendar/wishlist/<token>.ics` URL, with a Regenerate button that kills the old link. Only published tournaments are included, and the token table needs `supabase/migrations/20261126120000_player_calendar_feeds.sql` applied by hand (#268).

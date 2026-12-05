@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { getMapTournaments } from '@/lib/tournaments';
 
 const MAP_FIELDS =
-  'id, name, date, end_date, city, state, country, country_code, lat, lng, category, fide_rated, source_url, external_link, location';
+  'id, name, date, end_date, city, state, country, country_code, lat, lng, category, fide_rated, source, source_url, external_link, location';
 
 const getCachedTournaments = unstable_cache(
   async () => getMapTournaments(MAP_FIELDS),
