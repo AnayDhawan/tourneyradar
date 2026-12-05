@@ -5,6 +5,9 @@ import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { DivIcon } from "leaflet";
+import { tournamentMarkerIcon } from "@/lib/marker-icon";
 
 const MapContainer = dynamic(
   () => import("react-leaflet").then((m) => m.MapContainer),
@@ -35,6 +38,19 @@ const MAX_PREVIEW_MARKERS = 150;
  * Tournament Explorer (#tournaments) on the same page.
  */
 export default function MapPreviewCard({ tournaments }: MapPreviewCardProps) {
+  // The same pin as the interactive map. Without an icon a lone (unclustered) marker shows Leaflet's default image,
+  // which the bundle does not serve: a broken image labelled "Marker".
+  const [icon, setIcon] = useState<DivIcon | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    import("leaflet").then((L) => {
+      if (!cancelled) setIcon(tournamentMarkerIcon(L));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const points = tournaments
     .filter((t) => Number.isFinite(t.lat) && Number.isFinite(t.lng))
     .slice(0, MAX_PREVIEW_MARKERS);
@@ -55,12 +71,14 @@ export default function MapPreviewCard({ tournaments }: MapPreviewCardProps) {
         style={{ height: "100%", width: "100%" }}
       >
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        {icon && (
         <MarkerClusterGroup chunkedLoading>
           {points.map((t) => (
             // Decorative: the card itself is the link, so the pins are not focusable buttons.
-            <Marker key={t.id} position={[t.lat!, t.lng!]} interactive={false} keyboard={false} />
+            <Marker key={t.id} position={[t.lat!, t.lng!]} icon={icon} interactive={false} keyboard={false} />
           ))}
         </MarkerClusterGroup>
+        )}
       </MapContainer>
 
       <div className="map-preview-badge">Live data, OpenStreetMap</div>
