@@ -19,6 +19,7 @@ import SiteNav from "@/components/SiteNav";
 import Hero from "@/components/Hero";
 import ReferralCapture from "@/components/ReferralCapture";
 import { categoryLabel } from '@/lib/tournament-labels';
+import { tournamentMarkerIcon } from "@/lib/marker-icon";
 
 const MapContainer = dynamic(
   () => import("react-leaflet").then((m) => m.MapContainer),
@@ -205,30 +206,7 @@ export default function HomePageClient({ initialTournaments, stats }: Props) {
 
     async function setupMarkerIcon() {
       const L = await import("leaflet");
-      const icon = L.divIcon({
-        className: "tournament-marker",
-        html: `
-          <div style="
-            width: 32px;
-            height: 32px;
-            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-            border: 3px solid white;
-            border-radius: 50%;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-          ">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="white">
-              <path d="M19 22H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2z"/>
-              <circle cx="12" cy="13" r="4" fill="white" stroke="white"/>
-            </svg>
-          </div>
-        `,
-        iconSize: [32, 32],
-        iconAnchor: [16, 32],
-        popupAnchor: [0, -32],
-      });
+      const icon = tournamentMarkerIcon(L);
       if (!cancelled) setMarkerIcon(icon);
     }
 
