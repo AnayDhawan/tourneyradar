@@ -54,6 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/stats`, changeFrequency: 'daily', priority: 0.6 },
     { url: `${baseUrl}/dataset`, changeFrequency: 'daily', priority: 0.6 },
     { url: `${baseUrl}/api-docs`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${baseUrl}/widget`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${baseUrl}/docs`, changeFrequency: 'weekly', priority: 0.6 },
     { url: `${baseUrl}/status`, changeFrequency: 'daily', priority: 0.4 },
     { url: `${baseUrl}/updates`, changeFrequency: 'weekly', priority: 0.4 },

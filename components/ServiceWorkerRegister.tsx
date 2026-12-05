@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 // Registers public/sw.js so the web manifest produces an installable app.
 // Renders nothing. The build id goes in the query string on purpose: the script
@@ -11,7 +12,10 @@ import { useEffect } from "react";
 // Production only: in `next dev` a worker would sit in front of the dev server's
 // hot-reloaded chunks and make stale assets very hard to debug.
 export default function ServiceWorkerRegister() {
+  // Not from the widget other sites frame (/embed): a third-party frame has no use for an installable app.
+  const embedded = usePathname()?.startsWith("/embed") ?? false;
   useEffect(() => {
+    if (embedded) return;
     if (process.env.NODE_ENV !== "production") return;
     if (!("serviceWorker" in navigator)) return;
 
@@ -32,7 +36,7 @@ export default function ServiceWorkerRegister() {
     }
     window.addEventListener("load", register, { once: true });
     return () => window.removeEventListener("load", register);
-  }, []);
+  }, [embedded]);
 
   return null;
 }

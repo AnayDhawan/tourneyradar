@@ -11,7 +11,8 @@ const RETURN_VISIT_DELAY = 8000; // only returning visitors are ever asked
 const SCROLL_THRESHOLD = 0.5; // fire once half the page has been scrolled
 
 // Pages where a feedback nudge would be noise (auth flows, legal text).
-const EXCLUDED_PREFIXES = ["/player", "/legal", "/feedback"];
+// /embed is the widget other sites frame: never interrupt someone else's page.
+const EXCLUDED_PREFIXES = ["/player", "/legal", "/feedback", "/embed"];
 
 // Full-screen feedback modal. Collects the rating/comment inline (via the
 // shared FeedbackForm, same one /feedback and About use) rather than routing

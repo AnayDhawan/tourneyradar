@@ -23,8 +23,10 @@ const umamiGatewayHost = process.env.UMAMI_GATEWAY_HOST ?? "https://gateway.umam
 // violations (map tiles loaded), so the header was switched to enforcing.
 //
 // frame-ancestors 'none' and X-Frame-Options: DENY stop other sites from framing
-// the app (clickjacking). Nothing here is meant to be embedded; an embeddable widget
-// would need its own route with a narrower rule.
+// the app (clickjacking). The one exception is /embed, the tournament-finder widget
+// other sites put in an <iframe> (app/widget documents it): it allows this site and
+// any https ancestor and gets no X-Frame-Options. It is a read-only list whose links open in
+// a new tab, so there is nothing on it to trick a visitor into clicking.
 //
 // Origins in use: Supabase (REST and realtime), OpenStreetMap tiles for the map, and
 // Google Analytics when NEXT_PUBLIC_GA_ID is set. Umami and Vercel Analytics both
@@ -40,7 +42,7 @@ function supabaseOrigins(): string[] {
   }
 }
 
-function contentSecurityPolicy(): string {
+function contentSecurityPolicy(frameAncestors: string[] = ["'none'"]): string {
   const analytics = process.env.NEXT_PUBLIC_GA_ID !== undefined && process.env.NEXT_PUBLIC_GA_ID !== "";
   const dev = process.env.NODE_ENV !== "production";
 
@@ -72,7 +74,7 @@ function contentSecurityPolicy(): string {
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],
-    "frame-ancestors": ["'none'"],
+    "frame-ancestors": frameAncestors,
   };
 
   return Object.entries(directives)
@@ -97,8 +99,17 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=()" },
           { key: "Content-Security-Policy", value: contentSecurityPolicy() },
-          { key: "X-Frame-Options", value: "DENY" },
         ],
+      },
+      // Every path but /embed. A later rule cannot remove a header, so the widget is left out here instead.
+      {
+        source: "/((?!embed$|embed/).*)",
+        headers: [{ key: "X-Frame-Options", value: "DENY" }],
+      },
+      // Later rules win for the same key, so this replaces the CSP above for the widget only.
+      {
+        source: "/embed",
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy(["'self'", "https:"]) }],
       },
     ];
   },
