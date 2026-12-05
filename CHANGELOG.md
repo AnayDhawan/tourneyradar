@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Format based on
 ## [Unreleased]
 
 ### Added
+- English Chess Federation calendar as a second source (#293): `scripts/scrape-ecf.ts` (`npm run scrape:ecf`, `-- --dry-run` to write nothing) reads the ECF's public events API, skips online events and non-tournaments, skips events Chess-Results already lists, and writes only new or changed `ecf_` rows. The weekly job is off until the `ENABLE_ECF` repository variable is `true`. Tournament pages name their source and link back to it.
 - Embeddable tournament widget: a club or federation site can frame `/embed` to show the next tournaments, filtered by `country`, `category`, `fide=1`, `limit` and `theme`, each linking to its page here in a new tab. `/widget` builds the snippet with a live preview. The page is static and fetches the list in the browser, so framing sites cost no server render; it is the one path other sites may frame (`frame-ancestors 'self' https:`, no `X-Frame-Options`), and the feedback prompt, update popup and service worker stay off it.
 - `/tournaments` rating filter (`?rating=1450`): shows events a player of that rating can enter, always keeping events with no rating limit. Signed-in players start from their saved rating (#266).
 - "Nearest first" button on `/tournaments` sorts the current page by distance from the viewer. The browser location is requested only after the click and stays in the page (no server, analytics, URL or storage); rows without coordinates sort last (#267).
