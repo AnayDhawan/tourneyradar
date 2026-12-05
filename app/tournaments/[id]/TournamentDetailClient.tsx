@@ -9,6 +9,7 @@ import { downloadTournamentIcs } from "@/lib/ics";
 import { browserShareEnvironment, buildTournamentShare, shareTournament } from "@/lib/share";
 import { trackEvent } from "@/lib/track";
 import { categoryLabel, detailsCheckedLabel } from "@/lib/tournament-labels";
+import { sourceLabel, sourceLinkText } from "@/lib/sources";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { isVerifiedTournament, VERIFIED_TITLE } from "@/lib/verified";
 
@@ -143,7 +144,7 @@ export default function TournamentDetailClient({ tournament }: Props) {
                 <InfoRow label="Category" value={categoryLabel(tournament.category)} />
                 <InfoRow label="FIDE Rated" value={tournament.fide_rated ? "Yes" : "No"} />
                 <InfoRow label="Rating" value={ratingDisplay(tournament.min_rating, tournament.max_rating)} />
-                <InfoRow label="Source" value={tournament.source || ""} />
+                <InfoRow label="Source" value={sourceLabel(tournament.source)} />
               </tbody>
             </table>
           </div>
@@ -165,7 +166,7 @@ export default function TournamentDetailClient({ tournament }: Props) {
             {tournament.source_url && (
               <a href={tournament.source_url} target="_blank" rel="noopener noreferrer"
                 className="btn btn-primary" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
-                View on Chess-Results
+                {sourceLinkText(tournament.source)}
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                   <polyline points="15 3 21 3 21 9" />

@@ -1,0 +1,109 @@
+/* The embeddable widget. Scoped to .embed-widget and built on the site's theme variables, so data-theme="dark" (set
+   from the widget's theme option) switches it like any page. */
+.embed-widget {
+  font-family: inherit;
+  color: var(--text-primary);
+  background: var(--background);
+  padding: 14px 16px 12px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.embed-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.embed-title {
+  font-weight: 700;
+  font-size: 1rem;
+}
+.embed-brand {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--primary-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.embed-note {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+.embed-note a,
+.embed-more {
+  color: var(--primary-text);
+}
+.embed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.embed-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "name tags" "meta tags";
+  gap: 2px 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+.embed-row:hover,
+.embed-row:focus-visible {
+  border-color: var(--primary);
+}
+.embed-name {
+  grid-area: name;
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+.embed-meta {
+  grid-area: meta;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.embed-tags {
+  grid-area: tags;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.embed-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.embed-tag-fide {
+  color: var(--primary-text);
+}
+.embed-more {
+  margin-top: auto;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (max-width: 420px) {
+  .embed-row {
+    grid-template-columns: 1fr;
+    grid-template-areas: "name" "meta" "tags";
+  }
+  .embed-tags {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}

@@ -60,7 +60,7 @@ Chess-Results covers national federations unevenly. The US and England are the t
 
 ## Next steps
 
-1. File an ingestion issue for the ECF feed: `scripts/scrape-ecf.ts`, `ecf_` ids, skip online events, set country from the source, geocode missing coordinates, run through the existing dedup, weekly in the same workflow.
+1. File an ingestion issue for the ECF feed: `scripts/scrape-ecf.ts`, `ecf_` ids, skip online events, set country from the source, geocode missing coordinates, run through the existing dedup, weekly in the same workflow. Built in #293; the weekly job runs once the `ENABLE_ECF` repository variable is `true`. The shared dedup score missed most cross-source matches (Chess-Results lists a congress per section), so `lib/ecf.ts` adds a same-date, shared-name-word match.
 2. Email the ECF before the first public run.
 3. Email US Chess about calendar data access.
 
