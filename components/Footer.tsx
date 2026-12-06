@@ -81,7 +81,7 @@ export default function Footer() {
               color: "var(--primary-text)",
               margin: 0,
             }}>
-              TourneyRadar
+              Tourney<span className="brand-radar">Radar</span>
             </h3>
           </Link>
           <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", lineHeight: 1.6, maxWidth: "20rem" }}>
