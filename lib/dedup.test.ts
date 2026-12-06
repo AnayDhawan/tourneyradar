@@ -6,6 +6,7 @@ import {
   levenshtein,
   nameSimilarity,
   pairScore,
+  sectionSignature,
   type DedupCandidate,
 } from './dedup';
 
@@ -34,6 +35,42 @@ describe('levenshtein and nameSimilarity', () => {
 
   it('is low for unrelated names', () => {
     expect(nameSimilarity('Kolkata Open', 'Mumbai Blitz Cup')).toBeLessThan(0.5);
+  });
+});
+
+describe('sectionSignature', () => {
+  it('reads age groups however they are written', () => {
+    expect(sectionSignature('UNDER-08 GIRLS Open')).toBe('f,u8');
+    expect(sectionSignature('Cup U11')).toBe('u11');
+    expect(sectionSignature('Cup (Under 11)')).toBe('u11');
+    expect(sectionSignature('Cup Under-15s')).toBe('u15');
+  });
+
+  it('reads gender and section tokens', () => {
+    expect(sectionSignature('Women Chess')).toBe('f');
+    expect(sectionSignature('Boys Cup')).toBe('m');
+    expect(sectionSignature('KMK Open Mens District')).toBe('m');
+    expect(sectionSignature('Brno Open Group B')).toBe('gopen,sb');
+    expect(sectionSignature('Brno Masters Group B')).toBe('sb');
+    expect(sectionSignature('JAPNHS (Open group)')).toBe('gopen');
+    expect(sectionSignature('JAPNHS (Age group)')).toBe('gage');
+  });
+
+  it('reads age bands, grade bands and time controls', () => {
+    expect(sectionSignature('KMK Above 40 Mens')).toBe('m,o40');
+    expect(sectionSignature('Jabalpur 9th to 12th')).toBe('r9-12');
+    expect(sectionSignature('Jabalpur 3rd to 5th')).toBe('r3-5');
+    expect(sectionSignature('Trophy # CLASSICAL')).toBe('classical');
+    expect(sectionSignature('Pune Rapid Rating Tournament')).toBe('rapid');
+    expect(sectionSignature('SRCA Rapid Play & Blitz Battle')).toBe('blitz,rapid');
+  });
+
+  it('does not mistake rating limits, years or whole words for sections', () => {
+    expect(sectionSignature('Under 1600 Rating Open 2026')).toBe('');
+    expect(sectionSignature('Kolkata Open 2026')).toBe('');
+    expect(sectionSignature('Group of Eight Tournament')).toBe('');
+    expect(sectionSignature('Over 2026 entries Chess Classic')).toBe('');
+    expect(sectionSignature('Menace Female Chess')).toBe('f');
   });
 });
 
@@ -66,6 +103,25 @@ describe('findDuplicates: pairs that should merge', () => {
     expect(findDuplicates([a, b])).toHaveLength(1);
   });
 
+  it('still merges two listings of the same age-group section', () => {
+    const a = tournament({ id: 'a', name: 'Pune District Chess Championship UNDER 11', city: 'Pune' });
+    const b = tournament({ id: 'b', name: 'Pune District Chess Championship (U-11)', city: 'Pune' });
+    expect(sectionSignature(a.name)).toBe(sectionSignature(b.name));
+    expect(findDuplicates([a, b])).toHaveLength(1);
+  });
+
+  it('merges copies whose time control is only worded differently', () => {
+    const a = tournament({ id: 'a', time_control: 'Time control (Rapid) 20 minutes + 10 seconds increment from move 1' });
+    const b = tournament({ id: 'b', time_control: 'Time control (Rapid) 20 Mins+10 sec. increment' });
+    expect(findDuplicates([a, b])).toHaveLength(1);
+  });
+
+  it('does not let a missing time control, round count or rating limit keep copies apart', () => {
+    const full = tournament({ id: 'a', time_control: '15+10', rounds: 7, min_rating: 1200, max_rating: 1800 });
+    const bare = tournament({ id: 'b', time_control: '', rounds: null, min_rating: null, max_rating: null });
+    expect(findDuplicates([full, bare])).toHaveLength(1);
+  });
+
   it('groups three listings of one event into a single group', () => {
     const groups = findDuplicates([tournament({ id: 'a' }), tournament({ id: 'b' }), tournament({ id: 'c' })]);
     expect(groups).toHaveLength(1);
@@ -96,6 +152,60 @@ describe('findDuplicates: pairs that must NOT merge', () => {
   it('keeps events with the same name but a different, unrelated city apart when the name is only similar', () => {
     const a = tournament({ id: 'a', name: 'City Open', city: 'Pune' });
     const b = tournament({ id: 'b', name: 'City Classic', city: 'Delhi' });
+    expect(findDuplicates([a, b])).toEqual([]);
+  });
+
+  it('keeps age-group sections of one event apart', () => {
+    const a = tournament({ id: 'a', name: '4th Sivagangai District Level Chess Tournament UNDER 11', city: 'Sivagangai' });
+    const b = tournament({ id: 'b', name: '4th Sivagangai District Level Chess Tournament UNDER 9', city: 'Sivagangai' });
+    expect(findDuplicates([a, b])).toEqual([]);
+  });
+
+  it('keeps boys and girls sections of one age group apart', () => {
+    const a = tournament({ id: 'a', name: 'Hyderabad District Chess Championship UNDER-08 GIRLS', city: 'Hyderabad' });
+    const b = tournament({ id: 'b', name: 'Hyderabad District Chess Championship UNDER-08 BOYS', city: 'Hyderabad' });
+    expect(findDuplicates([a, b])).toEqual([]);
+  });
+
+  it('keeps the open section apart from a girls section of the same age group', () => {
+    const a = tournament({ id: 'a', name: '1st Farrukhabad Chess Championship 2026 (Under-15)', city: 'Farrukhabad' });
+    const b = tournament({ id: 'b', name: '1st Farrukhabad Chess Championship 2026 (Under-15 Girls)', city: 'Farrukhabad' });
+    expect(findDuplicates([a, b])).toEqual([]);
+  });
+
+  it('keeps lettered sections apart', () => {
+    const a = tournament({ id: 'a', name: 'Brno Open Group A' });
+    const b = tournament({ id: 'b', name: 'Brno Open Group B' });
+    expect(findDuplicates([a, b])).toEqual([]);
+  });
+
+  it.each([
+    ['grade bands', 'Jabalpur All in One 9th to 12th', 'Jabalpur All in One 3rd to 5th'],
+    ['open and age groups', '2nd JAPNHS All Bengal Rapid Tournament (Open group)', '2nd JAPNHS All Bengal Rapid Tournament (Age group)'],
+    ['an over-40 and an open section', 'KMK Above 40 Mens Kachchh District 2026', 'KMK Open Mens Kachchh District 2026'],
+    ['a rapid and a blitz section', 'Pune International Speed Chess Festival Rapid Rating Tournament', 'Pune International Speed Chess Festival BLITZ Rating Tournament'],
+  ])('keeps %s of one event apart by name', (_label, nameA, nameB) => {
+    const a = tournament({ id: 'a', name: nameA });
+    const b = tournament({ id: 'b', name: nameB });
+    expect(findDuplicates([a, b])).toEqual([]);
+  });
+
+  it('keeps listings with the same name but a different time control apart', () => {
+    const a = tournament({ id: 'a', time_control: 'Time control (Rapid) 15 minutes + 5 sec increment' });
+    const b = tournament({ id: 'b', time_control: 'Time control (Blitz) 3 minutes + 2 sec increment' });
+    expect(pairScore(a, b)).toBe(0);
+    expect(findDuplicates([a, b])).toEqual([]);
+  });
+
+  it('keeps listings with the same name but a different round count apart', () => {
+    const a = tournament({ id: 'a', rounds: 6 });
+    const b = tournament({ id: 'b', rounds: 9 });
+    expect(findDuplicates([a, b])).toEqual([]);
+  });
+
+  it('keeps listings with the same name but different rating limits apart', () => {
+    const a = tournament({ id: 'a', max_rating: 1400 });
+    const b = tournament({ id: 'b', max_rating: 1600 });
     expect(findDuplicates([a, b])).toEqual([]);
   });
 

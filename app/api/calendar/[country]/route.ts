@@ -6,7 +6,8 @@ import { buildCalendar, icsDtstamp, tournamentToVEvent } from '@/lib/ics-feed';
 export const dynamic = 'force-dynamic';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tourneyradar.com';
-const ICS_MAX_TOURNAMENTS = 200;
+// Kept under PostgREST's 1000-row response cap. India alone has close to 300 upcoming events.
+const ICS_MAX_TOURNAMENTS = 500;
 
 export async function GET(
   _request: Request,

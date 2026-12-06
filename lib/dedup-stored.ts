@@ -64,6 +64,8 @@ export function rowToCandidate(row: StoredTournamentRow): DedupCandidate {
     lng: row.lng,
     min_rating: row.min_rating,
     max_rating: row.max_rating,
+    time_control: row.time_control,
+    rounds: row.rounds,
   };
 }
 

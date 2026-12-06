@@ -114,17 +114,16 @@ describe('classifyGroups', () => {
     expect(review).toEqual([]);
   });
 
-  it('leaves similar sections of one event for review, not for unpublishing', () => {
+  it('leaves similar listings that differ in a detail for review, not for unpublishing', () => {
     const rows = [
       row({
         id: 'cr_1',
         name: 'Hampshire Junior Open 2026 U10',
-        max_rating: 1200,
       }),
       row({
         id: 'cr_2',
-        name: 'Hampshire Junior Open 2026 U12',
-        max_rating: 1400,
+        name: 'Hampshire Junior Open 2026 (U10)',
+        end_date: '2026-10-26',
       }),
     ];
     const groups = findStoredDuplicates(rows);
@@ -135,6 +134,15 @@ describe('classifyGroups', () => {
     expect(exact).toEqual([]);
     expect(review).toHaveLength(1);
     expect(droppedIds(exact)).toEqual([]);
+  });
+
+  it('does not group different age-group sections of one event at all', () => {
+    const rows = [
+      row({ id: 'cr_1', name: 'Hampshire Junior Open 2026 U10', max_rating: 1200 }),
+      row({ id: 'cr_2', name: 'Hampshire Junior Open 2026 U12', max_rating: 1400 }),
+    ];
+
+    expect(findStoredDuplicates(rows)).toEqual([]);
   });
 
   it.each([
