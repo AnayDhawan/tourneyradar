@@ -1,4 +1,4 @@
-import puppeteer, { Browser } from 'puppeteer';
+import puppeteer, { Browser, Page } from 'puppeteer';
 import { createClient } from '@supabase/supabase-js';
 import { countryNameToCode } from '../lib/countryMap';
 import { dedupeTournaments, DuplicateGroup } from '../lib/dedup';
@@ -11,6 +11,13 @@ import {
   fetchPublishedUpcoming,
   findStoredDuplicates,
 } from '../lib/dedup-stored';
+import {
+  UPCOMING_WINDOWS,
+  fedListingUrl,
+  isSaturated,
+  regionFilterIds,
+  type UpcomingWindow,
+} from '../lib/fed-listing';
 import { geocodeWithFallback, GeocodeTier, TieredCoordinates } from '../lib/geocoding';
 import { isPlausibleStartDate } from '../lib/dates';
 import { fetchKnownTournaments, selectLinksToScrape, REFRESH_AFTER_DAYS } from '../lib/known-ids';
@@ -523,26 +530,90 @@ async function scrapeTournament(browser: Browser, url: string): Promise<ScrapedT
 }
 
 // ========== GET LINKS ==========
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+async function readTnrLinks(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    document.querySelectorAll('a[href*="tnr"]').forEach(a => {
+      let href = a.getAttribute('href') || '';
+      if (!href.startsWith('http')) href = `https://chess-results.com/${href.replace(/^\//, '')}`;
+      if (!href.includes('lan=')) href += href.includes('?') ? '&lan=1' : '?lan=1';
+      found.push(href);
+    });
+    return [...new Set(found)];
+  });
+}
+
+// Switches the listing to one of the time windows (combo_tur_sel) by firing the same
+// ASP.NET postback the page's own onchange handler does, then waits for the reload.
+async function selectWindow(page: Page, value: UpcomingWindow): Promise<void> {
+  await page.select('#combo_tur_sel', value);
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 20000 }),
+    // The postback navigates away mid-evaluate, so the evaluate itself rejects. That is expected.
+    page
+      .evaluate(() => (window as unknown as { __doPostBack: (target: string, arg: string) => void }).__doPostBack('combo_sel', ''))
+      .catch(() => {}),
+  ]);
+  const selected = await page.$eval('#combo_tur_sel', el => (el as HTMLSelectElement).value);
+  if (selected !== value) throw new Error(`time window ${value} did not stick (page shows ${selected})`);
+}
+
+// One listing page, optionally narrowed to a region and a time window.
+async function readListing(page: Page, fed: string, windowId: UpcomingWindow, regionId?: number): Promise<string[]> {
+  await page.goto(fedListingUrl(fed, regionId), { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await selectWindow(page, windowId);
+  return readTnrLinks(page);
+}
+
+// The default listing is capped at 50 rows, newest upload first (see lib/fed-listing.ts), so a
+// busy federation shows only events that are already running. When it comes back full, also
+// read the two "not started yet" windows, and split those by region where the federation has a
+// verified region filter.
 async function getLinks(browser: Browser, fed: string): Promise<string[]> {
-  let page = null;
+  let page: Page | null = null;
   try {
     page = await browser.newPage();
     await page.setUserAgent('Mozilla/5.0');
-    await page.goto(`https://chess-results.com/fed.aspx?lan=1&fed=${fed}`, { 
-      waitUntil: 'domcontentloaded', timeout: 15000 
-    });
-    
-    const links = await page.evaluate(() => {
-      const found: string[] = [];
-      document.querySelectorAll('a[href*="tnr"]').forEach(a => {
-        let href = a.getAttribute('href') || '';
-        if (!href.startsWith('http')) href = `https://chess-results.com/${href.replace(/^\//, '')}`;
-        if (!href.includes('lan=')) href += href.includes('?') ? '&lan=1' : '?lan=1';
-        found.push(href);
-      });
-      return [...new Set(found)];
-    });
+    await page.goto(fedListingUrl(fed), { waitUntil: 'domcontentloaded', timeout: 15000 });
+
+    const found = new Set(await readTnrLinks(page));
+    const defaultCount = found.size;
+
+    if (isSaturated(defaultCount)) {
+      const regionIds = regionFilterIds(fed);
+      for (const windowId of UPCOMING_WINDOWS) {
+        try {
+          await sleep(SCRAPER_CONFIG.delayBetweenRequests);
+          const windowLinks = await readListing(page, fed, windowId);
+          windowLinks.forEach(l => found.add(l));
+          if (!isSaturated(windowLinks.length)) continue;
+
+          if (regionIds.length === 0) {
+            console.warn(`\n    ${fed}: window ${windowId} is full (${windowLinks.length}) and has no region filter, later events are missed`);
+            continue;
+          }
+          for (const regionId of regionIds) {
+            await sleep(SCRAPER_CONFIG.delayBetweenRequests);
+            const cell = await readListing(page, fed, windowId, regionId);
+            cell.forEach(l => found.add(l));
+            if (isSaturated(cell.length)) {
+              console.warn(`\n    ${fed}: window ${windowId}, region ${regionId} is full (${cell.length}), later events are missed`);
+            }
+          }
+        } catch (err) {
+          // Keep what the other windows found; one bad page must not drop the whole federation.
+          await logScraperFailure(`getLinks:${fed}:window${windowId}`, errorMessage(err));
+        }
+      }
+    }
+
+    const links = [...found];
     await logFedSuccess(fed, links.length);
+    if (links.length > defaultCount) {
+      process.stdout.write(`[default ${defaultCount}, +${links.length - defaultCount} from upcoming windows] `);
+    }
     return links;
   } catch (err) {
     await logScraperFailure(`getLinks:${fed}`, errorMessage(err));
