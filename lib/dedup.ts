@@ -107,6 +107,23 @@ export function nameSimilarity(a: string, b: string): number {
   return 1 - levenshtein(na, nb) / maxLen;
 }
 
+// ========== EVENT SECTIONS ==========
+
+// One real event is often uploaded to chess-results as several tournaments, one per age group,
+// gender or section ("... Under 11", "... Under 15 Girls", "Group B"). Their names differ by a
+// token or two, so on name similarity alone they score as copies of each other when they share a
+// city and a date, which is the normal case for Indian age-group events. This reads those tokens
+// so pairScore can tell a different section from a second listing of the same one.
+export function sectionSignature(name: string): string {
+  const text = normalizeText(name);
+  const tokens = new Set<string>();
+  for (const m of text.matchAll(/\b(?:u|under)\s*0*(\d{1,2})s?\b/g)) tokens.add(`u${m[1]}`);
+  if (/\b(?:girls?|women|woman|ladies|female)\b/.test(text)) tokens.add('f');
+  if (/\b(?:boys?|men|male)\b/.test(text)) tokens.add('m');
+  for (const m of text.matchAll(/\b(?:section|group|category|pool|batch)\s*([a-z]|\d{1,2})\b/g)) tokens.add(`s${m[1]}`);
+  return [...tokens].sort().join(',');
+}
+
 // ========== DATE PROXIMITY ==========
 
 function daysBetween(a: string, b: string): number | null {
@@ -153,6 +170,8 @@ function locationSimilarityScore(a: DedupCandidate, b: DedupCandidate, nameSim: 
 // ========== COMBINED SCORE ==========
 
 export function pairScore(a: DedupCandidate, b: DedupCandidate): number {
+  // A different age group, gender or section is a different tournament, however alike the names.
+  if (sectionSignature(a.name) !== sectionSignature(b.name)) return 0;
   const name = nameSimilarity(a.name, b.name);
   const date = dateProximityScore(a, b);
   const location = locationSimilarityScore(a, b, name);

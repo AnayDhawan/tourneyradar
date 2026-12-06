@@ -6,6 +6,7 @@ import {
   levenshtein,
   nameSimilarity,
   pairScore,
+  sectionSignature,
   type DedupCandidate,
 } from './dedup';
 
@@ -37,6 +38,28 @@ describe('levenshtein and nameSimilarity', () => {
   });
 });
 
+describe('sectionSignature', () => {
+  it('reads age groups however they are written', () => {
+    expect(sectionSignature('UNDER-08 GIRLS Open')).toBe('f,u8');
+    expect(sectionSignature('Cup U11')).toBe('u11');
+    expect(sectionSignature('Cup (Under 11)')).toBe('u11');
+    expect(sectionSignature('Cup Under-15s')).toBe('u15');
+  });
+
+  it('reads gender and section tokens', () => {
+    expect(sectionSignature('Women Rapid')).toBe('f');
+    expect(sectionSignature('Boys Blitz')).toBe('m');
+    expect(sectionSignature('Brno Open Group B')).toBe('sb');
+  });
+
+  it('does not mistake rating limits, years or whole words for sections', () => {
+    expect(sectionSignature('Under 1600 Rating Open 2026')).toBe('');
+    expect(sectionSignature('Kolkata Open 2026')).toBe('');
+    expect(sectionSignature('Group of Eight Tournament')).toBe('');
+    expect(sectionSignature('Mens and Womens Classic')).toBe('');
+  });
+});
+
 describe('findDuplicates: pairs that should merge', () => {
   it('merges the same event listed by two sources, keeping the one with more data', () => {
     const federation = tournament({ id: 'cr_1', lat: 22.57, lng: 88.36, organizer: 'WBCA', external_link: 'https://x' });
@@ -63,6 +86,13 @@ describe('findDuplicates: pairs that should merge', () => {
   it('merges when only the city is formatted differently ("Kolkata" vs "Kolkata, WB")', () => {
     const a = tournament({ id: 'a', city: 'Kolkata' });
     const b = tournament({ id: 'b', city: 'Kolkata, WB' });
+    expect(findDuplicates([a, b])).toHaveLength(1);
+  });
+
+  it('still merges two listings of the same age-group section', () => {
+    const a = tournament({ id: 'a', name: 'Pune District Chess Championship UNDER 11', city: 'Pune' });
+    const b = tournament({ id: 'b', name: 'Pune District Chess Championship (U-11)', city: 'Pune' });
+    expect(sectionSignature(a.name)).toBe(sectionSignature(b.name));
     expect(findDuplicates([a, b])).toHaveLength(1);
   });
 
@@ -96,6 +126,30 @@ describe('findDuplicates: pairs that must NOT merge', () => {
   it('keeps events with the same name but a different, unrelated city apart when the name is only similar', () => {
     const a = tournament({ id: 'a', name: 'City Open', city: 'Pune' });
     const b = tournament({ id: 'b', name: 'City Classic', city: 'Delhi' });
+    expect(findDuplicates([a, b])).toEqual([]);
+  });
+
+  it('keeps age-group sections of one event apart', () => {
+    const a = tournament({ id: 'a', name: '4th Sivagangai District Level Chess Tournament UNDER 11', city: 'Sivagangai' });
+    const b = tournament({ id: 'b', name: '4th Sivagangai District Level Chess Tournament UNDER 9', city: 'Sivagangai' });
+    expect(findDuplicates([a, b])).toEqual([]);
+  });
+
+  it('keeps boys and girls sections of one age group apart', () => {
+    const a = tournament({ id: 'a', name: 'Hyderabad District Chess Championship UNDER-08 GIRLS', city: 'Hyderabad' });
+    const b = tournament({ id: 'b', name: 'Hyderabad District Chess Championship UNDER-08 BOYS', city: 'Hyderabad' });
+    expect(findDuplicates([a, b])).toEqual([]);
+  });
+
+  it('keeps the open section apart from a girls section of the same age group', () => {
+    const a = tournament({ id: 'a', name: '1st Farrukhabad Chess Championship 2026 (Under-15)', city: 'Farrukhabad' });
+    const b = tournament({ id: 'b', name: '1st Farrukhabad Chess Championship 2026 (Under-15 Girls)', city: 'Farrukhabad' });
+    expect(findDuplicates([a, b])).toEqual([]);
+  });
+
+  it('keeps lettered sections apart', () => {
+    const a = tournament({ id: 'a', name: 'Brno Open Group A' });
+    const b = tournament({ id: 'b', name: 'Brno Open Group B' });
     expect(findDuplicates([a, b])).toEqual([]);
   });
 
