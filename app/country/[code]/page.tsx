@@ -42,6 +42,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return generateCountryMetadata(countryCode, countryName, count || 0);
 }
 
+// Soonest first. A busy federation (India has close to 300 upcoming events) needs more than the
+// 100 this used to take, or everything past the first few weeks is cut off the page. Kept under
+// PostgREST's 1000-row response cap.
+const COUNTRY_PAGE_MAX_TOURNAMENTS = 500;
+
 async function getTournaments(countryCode: string) {
   const today = new Date().toISOString().split('T')[0];
   
@@ -52,7 +57,7 @@ async function getTournaments(countryCode: string) {
     .gte('date', today)
     .eq('status', 'published')
     .order('date', { ascending: true })
-    .limit(100);
+    .limit(COUNTRY_PAGE_MAX_TOURNAMENTS);
 
   if (error) return [];
   return data || [];
