@@ -119,12 +119,11 @@ describe('classifyGroups', () => {
       row({
         id: 'cr_1',
         name: 'Hampshire Junior Open 2026 U10',
-        max_rating: 1200,
       }),
       row({
         id: 'cr_2',
         name: 'Hampshire Junior Open 2026 (U10)',
-        max_rating: 1400,
+        end_date: '2026-10-26',
       }),
     ];
     const groups = findStoredDuplicates(rows);

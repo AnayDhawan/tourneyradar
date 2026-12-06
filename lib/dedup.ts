@@ -27,6 +27,8 @@ export interface DedupCandidate {
   lng?: number | null;
   min_rating?: number | null;
   max_rating?: number | null;
+  time_control?: string | null;
+  rounds?: number | null;
 }
 
 export interface DuplicateGroup<T extends DedupCandidate = DedupCandidate> {
@@ -110,18 +112,44 @@ export function nameSimilarity(a: string, b: string): number {
 // ========== EVENT SECTIONS ==========
 
 // One real event is often uploaded to chess-results as several tournaments, one per age group,
-// gender or section ("... Under 11", "... Under 15 Girls", "Group B"). Their names differ by a
-// token or two, so on name similarity alone they score as copies of each other when they share a
-// city and a date, which is the normal case for Indian age-group events. This reads those tokens
-// so pairScore can tell a different section from a second listing of the same one.
+// gender, section or time control ("... Under 11", "... Girls", "Group B", "Rapid", "Blitz").
+// Their names differ by a token or two, so on name similarity alone they score as copies of each
+// other when they share a city and a date, which is the normal case for Indian events. This reads
+// those tokens so pairScore can tell a different section from a second listing of the same one.
 export function sectionSignature(name: string): string {
   const text = normalizeText(name);
   const tokens = new Set<string>();
   for (const m of text.matchAll(/\b(?:u|under)\s*0*(\d{1,2})s?\b/g)) tokens.add(`u${m[1]}`);
-  if (/\b(?:girls?|women|woman|ladies|female)\b/.test(text)) tokens.add('f');
-  if (/\b(?:boys?|men|male)\b/.test(text)) tokens.add('m');
+  for (const m of text.matchAll(/\b(?:above|over)\s*(\d{2})\b/g)) tokens.add(`o${m[1]}`);
+  // School grade bands: "3rd to 5th", "9th to 12th".
+  for (const m of text.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+to\s+(\d{1,2})(?:st|nd|rd|th)?\b/g)) tokens.add(`r${m[1]}-${m[2]}`);
+  if (/\b(?:girls?|womens?|woman|ladies|female)\b/.test(text)) tokens.add('f');
+  if (/\b(?:boys?|mens?|male)\b/.test(text)) tokens.add('m');
   for (const m of text.matchAll(/\b(?:section|group|category|pool|batch)\s*([a-z]|\d{1,2})\b/g)) tokens.add(`s${m[1]}`);
+  for (const m of text.matchAll(/\b(open|age|junior|senior)\s+(?:group|section|category)\b/g)) tokens.add(`g${m[1]}`);
+  for (const m of text.matchAll(/\b(rapid|blitz|classical|bullet)\b/g)) tokens.add(m[1]);
   return [...tokens].sort().join(',');
+}
+
+// The first two numbers of a time control ("20 minutes + 10 seconds increment from move 1" and
+// "20 Mins+10 sec." both give 20+10), so wording differences do not split true copies.
+function timeControlKey(timeControl: string | null | undefined): string {
+  return (timeControl ?? '').match(/\d+/g)?.slice(0, 2).map(Number).join('+') ?? '';
+}
+
+// Two listings that both state a time control, round count or rating limit and disagree on it
+// are different tournaments, whatever their names say. A missing value proves nothing: the
+// scraper fills these in inconsistently depending on the page it landed on.
+function formatsDiffer(a: DedupCandidate, b: DedupCandidate): boolean {
+  const ka = timeControlKey(a.time_control);
+  const kb = timeControlKey(b.time_control);
+  if (ka && kb && ka !== kb) return true;
+  const pairs: [number | null | undefined, number | null | undefined][] = [
+    [a.rounds, b.rounds],
+    [a.min_rating, b.min_rating],
+    [a.max_rating, b.max_rating],
+  ];
+  return pairs.some(([x, y]) => x != null && y != null && x !== y);
 }
 
 // ========== DATE PROXIMITY ==========
@@ -170,8 +198,10 @@ function locationSimilarityScore(a: DedupCandidate, b: DedupCandidate, nameSim: 
 // ========== COMBINED SCORE ==========
 
 export function pairScore(a: DedupCandidate, b: DedupCandidate): number {
-  // A different age group, gender or section is a different tournament, however alike the names.
+  // A different age group, gender, section or format is a different tournament, however alike
+  // the names.
   if (sectionSignature(a.name) !== sectionSignature(b.name)) return 0;
+  if (formatsDiffer(a, b)) return 0;
   const name = nameSimilarity(a.name, b.name);
   const date = dateProximityScore(a, b);
   const location = locationSimilarityScore(a, b, name);
