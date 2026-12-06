@@ -28,9 +28,12 @@ describe('countryCodeToName', () => {
     expect(countryCodeToName('  gb ')).toBe('United Kingdom');
   });
 
-  it('returns null for unknown, empty, or stray non-ISO codes', () => {
+  it('returns null for unknown or empty codes', () => {
     expect(countryCodeToName('')).toBeNull();
     expect(countryCodeToName('ZZ')).toBeNull();
+  });
+
+  it('maps the legacy non-ISO AT_ entry to Austria', () => {
     expect(countryCodeToName('AT_')).toBe('Austria');
   });
 });
