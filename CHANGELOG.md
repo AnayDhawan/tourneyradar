@@ -43,6 +43,9 @@ All notable changes to this project are documented here. Format based on
 - Countdown no longer shows "In NaN months" for unreadable dates.
 - Weekly digest no longer prints subscriber email addresses to the CI log or can write them into `scraper_logs`; the recipient is left out of send errors and any address in error text is redacted before it is logged.
 - JSON-LD blocks now escape `<`, so a scraped tournament name containing `</script>` can no longer end the script tag early.
+- India and other busy federations were barely scraped. Chess-Results caps a federation listing at 50 rows, newest upload first, so India showed only events already running: a weekly run kept about 47 rows, and 81% of India's stored rows were dated the day they were scraped. When a listing comes back full, the scraper now also reads the "starts in the next 7 days" and "starts in more than 7 days" windows, and splits India's by region id (`bdld1`). A dry run read 341 links and kept 323 rows. A full window with no region filter logs a warning instead of failing silently.
+- The in-batch dedup dropped separate age-group, gender, section and time-control uploads of one event as copies of each other (115 of those 323 rows). It now keeps them apart by reading names (`Under 11`, `Girls`, `Group B`, `9th to 12th`, `Rapid`, `Blitz`) and by comparing time control, round count and rating limits when both listings state them. The same pass over those rows now drops 13, all identical-name copies. The stored-row pass shares the scoring, so it stops listing such sections for review.
+- `/country/<code>` and the country calendar feed list up to 500 upcoming events (were 100 and 200), so India's list is not cut off after the first few weeks.
 
 ### Removed
 - PostHog: the browser SDK, the `/ingest` proxy, the server-side person delete and its two environment variables. Events now go to Umami only, and account deletion no longer depends on a third-party call.
