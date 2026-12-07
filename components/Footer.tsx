@@ -78,7 +78,7 @@ export default function Footer() {
             <h3 className="font-display" style={{
               fontSize: "1.5rem",
               fontWeight: 800,
-              color: "var(--primary-text)",
+              color: "var(--primary)",
               margin: 0,
             }}>
               Tourney<span className="brand-radar">Radar</span>

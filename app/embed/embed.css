@@ -24,7 +24,7 @@
 .embed-brand {
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--primary-text);
+  color: var(--primary);
   text-decoration: none;
   white-space: nowrap;
 }

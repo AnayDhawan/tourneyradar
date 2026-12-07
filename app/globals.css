@@ -136,7 +136,7 @@
     }
 
     /* The "Radar" half of the wordmark (nav, mobile drawer, footer). The "Tourney" half takes
-       the brand blue from each placement. --accent-text is the amber tuned for text contrast:
+       --primary (#2563EB on light surfaces, #3B82F6 on dark ones). --accent-text is the amber tuned for text contrast:
        #D97706 on the light surfaces, #FBBF24 on the dark ones. */
     .brand-radar {
       color: var(--accent-text);
@@ -320,7 +320,7 @@
 
     .home-nav .nav-brand {
       font-size: 1.25rem;
-      color: var(--primary-text);
+      color: var(--primary);
     }
 
     .home-nav .nav-links {
@@ -2094,7 +2094,7 @@ body > div[style*="position: fixed"][style*="bottom"][style*="left"] {
 }
 
 .home-hero-title .highlight-blue {
-  color: var(--primary-text);
+  color: var(--primary);
 }
 
 .home-hero-description {
