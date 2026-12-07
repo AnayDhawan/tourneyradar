@@ -2171,6 +2171,15 @@ body > div[style*="position: fixed"][style*="bottom"][style*="left"] {
   }
 }
 
+/* The preview fits its view at a fractional zoom. Leaflet blends tiles additively
+   (plus-lighter), which draws a white hairline wherever scaled tiles touch, so blend normally
+   and let neighbours overlap by half a pixel. */
+.map-preview-card .leaflet-container img.leaflet-tile {
+  mix-blend-mode: normal;
+  width: 256.5px !important;
+  height: 256.5px !important;
+}
+
 .map-preview-badge {
   position: absolute;
   top: 0.75rem;
@@ -2199,7 +2208,7 @@ body > div[style*="position: fixed"][style*="bottom"][style*="left"] {
   background: linear-gradient(
     to top,
     color-mix(in srgb, var(--surface) 78%, transparent) 0%,
-    transparent 55%
+    transparent 25%
   );
   transition: background 0.2s;
   border: none;
@@ -2211,7 +2220,7 @@ body > div[style*="position: fixed"][style*="bottom"][style*="left"] {
   background: linear-gradient(
     to top,
     color-mix(in srgb, var(--surface) 90%, transparent) 0%,
-    transparent 55%
+    transparent 25%
   );
 }
 

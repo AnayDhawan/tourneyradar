@@ -41,6 +41,7 @@ All notable changes to this project are documented here. Format based on
 - Two-tone wordmark in the nav, the mobile menu and the footer: "Tourney" in the brand blue, "Radar" in amber. The amber is the `--accent-text` token (`#D97706` on the light surfaces, `#FBBF24` on the dark ones) so it passes the contrast checks. The homepage hero headline follows the same split: "Tournaments," in the brand blue and "Worldwide" in amber. The blue of the name is `--primary` everywhere it is drawn (`#2563EB` on light surfaces, `#3B82F6` on dark ones and the footer), replacing the paler `--primary-text`.
 
 ### Fixed
+- Homepage hero map draws every mapped tournament instead of the first 150 by date, and fits its view to the pins so the southern hemisphere is no longer cut off. The "upcoming tournaments, countries, on the map" line is counted from the same rows; the separate country query stopped at 1000 rows and undercounted.
 - Countdown no longer shows "In NaN months" for unreadable dates.
 - Weekly digest no longer prints subscriber email addresses to the CI log or can write them into `scraper_logs`; the recipient is left out of send errors and any address in error text is redacted before it is logged.
 - JSON-LD blocks now escape `<`, so a scraped tournament name containing `</script>` can no longer end the script tag early.

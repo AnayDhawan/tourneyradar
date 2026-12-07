@@ -30,7 +30,8 @@ interface MapPreviewCardProps {
   tournaments: PreviewTournament[];
 }
 
-const MAX_PREVIEW_MARKERS = 150;
+// Used only when there is nothing to fit the view to.
+const WORLD_BOUNDS: [[number, number], [number, number]] = [[-55, -170], [70, 180]];
 
 /**
  * Non-interactive snapshot of the live tournament map for the hero. The
@@ -51,15 +52,27 @@ export default function MapPreviewCard({ tournaments }: MapPreviewCardProps) {
     };
   }, []);
 
-  const points = tournaments
-    .filter((t) => Number.isFinite(t.lat) && Number.isFinite(t.lng))
-    .slice(0, MAX_PREVIEW_MARKERS);
+  // Every mapped tournament, so the cluster counts add up to the "on the map" figure above the card.
+  // Clustering keeps the DOM small whatever the number of pins.
+  const points = tournaments.filter((t) => Number.isFinite(t.lat) && Number.isFinite(t.lng));
+
+  // Fit the view to the pins, so none is cut off at any card size.
+  const bounds: [[number, number], [number, number]] = points.length
+    ? points.reduce<[[number, number], [number, number]]>(
+        ([[south, west], [north, east]], t) => [
+          [Math.min(south, t.lat!), Math.min(west, t.lng!)],
+          [Math.max(north, t.lat!), Math.max(east, t.lng!)],
+        ],
+        [[90, 180], [-90, -180]],
+      )
+    : WORLD_BOUNDS;
 
   return (
     <div className="map-preview-card">
       <MapContainer
-        center={[30, 0]}
-        zoom={2}
+        bounds={bounds}
+        boundsOptions={{ padding: [28, 28], maxZoom: 5 }}
+        zoomSnap={0.1}
         dragging={false}
         scrollWheelZoom={false}
         zoomControl={false}

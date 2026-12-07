@@ -125,8 +125,8 @@ test.describe("/api/tournaments/upcoming input validation", () => {
 test.describe("other routes", () => {
   test("/api/stats is gone: 404, stats are server-rendered", async ({ request }) => {
     // The issue lists /api/stats, but no such route exists on main: stats are
-    // computed server-side in app/page.tsx via getTournamentStats()
-    // (lib/tournaments.ts). Pin the current contract so a re-added route is
+    // computed server-side in app/page.tsx from the rows
+    // getMapTournaments() returns (lib/tournaments.ts). Pin the current contract so a re-added route is
     // noticed rather than silently passing.
     const res = await request.get("/api/stats")
     expect(res.status()).toBe(404)
