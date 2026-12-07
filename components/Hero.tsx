@@ -62,7 +62,9 @@ export default function Hero({ stats, tournaments }: HeroProps) {
           <h1 className="home-hero-title font-display">
             Discover Chess
             <br />
-            <span className="highlight">Tournaments, Worldwide</span>
+            <span className="highlight">
+              <span className="highlight-blue">Tournaments,</span> Worldwide
+            </span>
           </h1>
 
           <p className="home-hero-description">

@@ -38,7 +38,7 @@ All notable changes to this project are documented here. Format based on
 - Unknown `/country/<code>` URLs now return a real 404; cached pages refresh every 30 minutes.
 - 404 page styling moved to CSS classes; animations respect `prefers-reduced-motion`.
 - Status page shows the last successful scrape; architecture docs corrected.
-- Two-tone wordmark in the nav, the mobile menu and the footer: "Tourney" in the brand blue, "Radar" in amber. The amber is the `--accent-text` token (`#D97706` on the light surfaces, `#FBBF24` on the dark ones) so it passes the contrast checks. The homepage hero headline "Tournaments, Worldwide" is amber again, from the same token.
+- Two-tone wordmark in the nav, the mobile menu and the footer: "Tourney" in the brand blue, "Radar" in amber. The amber is the `--accent-text` token (`#D97706` on the light surfaces, `#FBBF24` on the dark ones) so it passes the contrast checks. The homepage hero headline follows the same split: "Tournaments," in the brand blue (`--primary-text`) and "Worldwide" in amber.
 
 ### Fixed
 - Countdown no longer shows "In NaN months" for unreadable dates.

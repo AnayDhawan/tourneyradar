@@ -2093,6 +2093,10 @@ body > div[style*="position: fixed"][style*="bottom"][style*="left"] {
   color: var(--accent-text);
 }
 
+.home-hero-title .highlight-blue {
+  color: var(--primary-text);
+}
+
 .home-hero-description {
   font-size: clamp(0.9375rem, 1.5vw, 1.0625rem);
   color: var(--text-secondary);
