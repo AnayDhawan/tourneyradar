@@ -63,8 +63,6 @@ export default defineConfig({
     // Off for a reason specific to this project.
     // `new Promise((r) => setTimeout(r, ms))` is the intended sleep idiom.
     'no-promise-executor-return': 'off',
-    // Temporary: fixed rule by rule in the commits that follow.
-    'unicorn/prefer-set-has': 'off',
   },
   overrides: [
     // Scraper: closing a browser page may fail and that is fine to ignore.
