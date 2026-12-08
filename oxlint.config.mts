@@ -20,7 +20,6 @@ export default defineConfig({
     curly: 'off',
     'import/consistent-type-specifier-style': 'off',
     'import/no-namespace': 'off',
-    'no-control-regex': 'off',
     'quality/no-array-filter-map': 'off',
     'quality/no-chained-type-assertions': 'off',
     'quality/no-conditional-empty-object-spread': 'off',
@@ -44,6 +43,8 @@ export default defineConfig({
     'unicorn/prefer-structured-clone': 'off',
     'unicorn/prefer-top-level-await': 'off',
     'unicorn/text-encoding-identifier-case': 'off',
+    // These can point at real bugs. Off only because they fail today and have not been worked through.
+    'no-control-regex': 'off',
     // Logging to the console is intentional here.
     'no-console': 'off',
     // Type safety and framework rules, deferred: each finding needs its own decision.
