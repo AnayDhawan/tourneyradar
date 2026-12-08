@@ -122,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await checkAuth();
     };
 
-    initAuth();
+    void initAuth();
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {

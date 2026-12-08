@@ -44,7 +44,7 @@ export default function MapPreviewCard({ tournaments }: MapPreviewCardProps) {
   const [icon, setIcon] = useState<DivIcon | null>(null);
   useEffect(() => {
     let cancelled = false;
-    import("leaflet").then((L) => {
+    void import("leaflet").then((L) => {
       if (!cancelled) setIcon(tournamentMarkerIcon(L));
     });
     return () => {

@@ -75,7 +75,7 @@ export default function CompleteProfilePage() {
       setChecking(false);
     };
 
-    check();
+    void check();
     return () => {
       cancelled = true;
     };

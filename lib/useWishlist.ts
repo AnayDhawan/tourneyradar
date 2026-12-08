@@ -55,7 +55,7 @@ export function useWishlist() {
       }
     }
 
-    load();
+    void load();
     return () => {
       cancelled = true;
     };

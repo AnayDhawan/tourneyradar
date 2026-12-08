@@ -87,7 +87,7 @@ export default function PlayerDashboardPage() {
     }
 
     if (user && userType === "player") {
-      loadFideRating();
+      void loadFideRating();
     }
 
     return () => {
@@ -129,7 +129,7 @@ export default function PlayerDashboardPage() {
     }
 
     if (user && userType === "player") {
-      loadWishlist();
+      void loadWishlist();
     }
   }, [user, userType]);
 
@@ -153,7 +153,7 @@ export default function PlayerDashboardPage() {
     }
 
     if (user && userType === "player") {
-      loadRecommendations();
+      void loadRecommendations();
     } else {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the loading flag once auth says there is nothing to load
       setRecommendedLoading(false);
@@ -177,7 +177,7 @@ export default function PlayerDashboardPage() {
     }
 
     if (user && userType === "player") {
-      loadReferralCount();
+      void loadReferralCount();
     }
   }, [user, userType]);
 

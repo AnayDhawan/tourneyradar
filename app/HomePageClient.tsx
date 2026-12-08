@@ -212,7 +212,7 @@ export default function HomePageClient({ initialTournaments, stats }: Props) {
       if (!cancelled) setMarkerIcon(icon);
     }
 
-    setupMarkerIcon();
+    void setupMarkerIcon();
     return () => {
       cancelled = true;
     };

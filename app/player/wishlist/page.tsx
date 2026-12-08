@@ -84,7 +84,7 @@ export default function WishlistPage() {
     }
 
     if (user && userType === "player") {
-      loadWishlist();
+      void loadWishlist();
     }
   }, [user, userType]);
 

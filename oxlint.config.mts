@@ -69,7 +69,6 @@ export default defineConfig({
     'prefer-const': 'off',
     'react/button-has-type': 'off',
     'typescript/no-explicit-any': 'off',
-    'typescript/no-floating-promises': 'off',
     'unicorn/prefer-set-has': 'off',
   },
   overrides: [
@@ -77,7 +76,6 @@ export default defineConfig({
     {
       files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
       rules: {
-        'typescript/no-floating-promises': 'off',
       },
     },
     // Scraper: closing a browser page may fail and that is fine to ignore.
