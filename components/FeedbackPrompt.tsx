@@ -81,6 +81,7 @@ export default function FeedbackPrompt() {
     }
     if (dismissed || snoozed || shownThisSession) return;
 
+    // oxlint-disable-next-line prefer-const -- cleanup() closes over the timer before it is assigned.
     let timer: ReturnType<typeof setTimeout>;
 
     const cleanup = () => {
