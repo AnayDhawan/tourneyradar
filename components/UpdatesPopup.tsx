@@ -21,7 +21,7 @@ export default function UpdatesPopup({ latestRelease }: { latestRelease: Changel
 
   useEffect(() => {
     if (!latestRelease) return;
-    let seen: string | null = null;
+    let seen: string | null;
     try {
       seen = localStorage.getItem(STORAGE_KEY);
     } catch {

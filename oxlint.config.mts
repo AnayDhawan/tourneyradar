@@ -64,7 +64,6 @@ export default defineConfig({
     // `new Promise((r) => setTimeout(r, ms))` is the intended sleep idiom.
     'no-promise-executor-return': 'off',
     // Temporary: fixed rule by rule in the commits that follow.
-    'no-useless-assignment': 'off',
     'prefer-const': 'off',
     'unicorn/prefer-set-has': 'off',
   },
