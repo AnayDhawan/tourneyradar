@@ -24,7 +24,10 @@ const SERIES = [
   { key: "blitz", name: "Blitz", color: "#f59e0b" },
 ] as const;
 
-function CustomTooltip({ active, payload, label }: any) {
+type TooltipEntry = { dataKey: string; name: string; value: number | null | undefined; color: string };
+type TooltipProps = { active?: boolean; payload?: TooltipEntry[]; label?: string };
+
+function CustomTooltip({ active, payload, label }: TooltipProps) {
   if (!active || !payload?.length) return null;
   return (
     <div className="card" style={{ padding: "0.75rem 1rem", fontSize: "0.875rem", minWidth: "160px" }}>
@@ -32,8 +35,8 @@ function CustomTooltip({ active, payload, label }: any) {
         {label}
       </div>
       {payload
-        .filter((p: any) => p.value !== null && p.value !== undefined)
-        .map((p: any) => (
+        .filter((p) => p.value !== null && p.value !== undefined)
+        .map((p) => (
           <div key={p.dataKey} style={{ color: p.color, marginTop: "0.2rem" }}>
             {p.name}: <strong>{p.value}</strong>
           </div>

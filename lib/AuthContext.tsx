@@ -5,7 +5,7 @@ import { supabase } from "./supabase";
 
 type UserType = "player" | "admin" | null;
 
-type Player = {
+export type Player = {
   id: string;
   name: string;
   email: string;

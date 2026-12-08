@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { trackEvent } from "@/lib/track";
 import { supabase } from "@/lib/supabase";
+import { errorMessage } from "@/lib/errorMessage";
 import { useToast } from "@/components/Toast";
 import { useThemePreference } from "@/lib/theme";
 import MobileNavDrawer from "@/components/MobileNavDrawer";
@@ -41,8 +42,8 @@ export default function PlayerLoginPage() {
       showToast('Password reset email sent! Check all email incase the mail is not visible', 'success');
       setShowForgotPassword(false);
       setResetEmail("");
-    } catch (err: any) {
-      showToast('Failed to send reset email: ' + err.message, 'error');
+    } catch (err) {
+      showToast('Failed to send reset email: ' + errorMessage(err), 'error');
     } finally {
       setResetLoading(false);
     }
@@ -87,8 +88,8 @@ export default function PlayerLoginPage() {
 
       trackEvent("player_logged_in");
       router.push("/player/wishlist");
-    } catch (err: any) {
-      setError(err.message || "Login failed");
+    } catch (err) {
+      setError(errorMessage(err) || "Login failed");
     } finally {
       setLoading(false);
     }

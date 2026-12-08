@@ -1,5 +1,11 @@
 import { supabase } from "./supabase";
 
+declare global {
+  interface Window {
+    gtag?: (command: 'event', name: string, params: Record<string, string>) => void;
+  }
+}
+
 export type AnalyticsEventType = "view" | "pdf_download" | "registration_click" | "whatsapp_click";
 
 export async function trackEvent(tournamentId: string, eventType: AnalyticsEventType, tournamentName?: string): Promise<void> {
@@ -11,8 +17,8 @@ export async function trackEvent(tournamentId: string, eventType: AnalyticsEvent
     });
 
     // Track in Google Analytics (if available)
-    if (typeof window !== 'undefined' && (window as any).gtag) {
-      (window as any).gtag('event', eventType, {
+    if (typeof window !== 'undefined' && window.gtag) {
+      window.gtag('event', eventType, {
         tournament_id: tournamentId,
         tournament_name: tournamentName || 'Unknown',
         event_category: 'tournament',

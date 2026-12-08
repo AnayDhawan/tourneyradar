@@ -67,16 +67,9 @@ export default defineConfig({
     'no-unused-vars': 'off',
     'no-useless-assignment': 'off',
     'prefer-const': 'off',
-    'typescript/no-explicit-any': 'off',
     'unicorn/prefer-set-has': 'off',
   },
   overrides: [
-    // The preset turns these back on per file type, so they are switched off again here.
-    {
-      files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
-      rules: {
-      },
-    },
     // Scraper: closing a browser page may fail and that is fine to ignore.
     {
       files: ['scripts/scrape.ts'],

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { trackEvent } from "@/lib/track";
 import { supabase } from "@/lib/supabase";
+import { errorMessage } from "@/lib/errorMessage";
 import { useThemePreference } from "@/lib/theme";
 import { readReferralCode } from "@/lib/referral";
 import MobileNavDrawer from "@/components/MobileNavDrawer";
@@ -109,11 +110,11 @@ export default function PlayerRegisterPage() {
       setTimeout(() => {
         router.push("/player/onboarding");
       }, 2000);
-    } catch (err: any) {
+    } catch (err) {
       // The raw Postgres text for an RLS refusal means nothing to a visitor,
       // and the only way to reach it now is a profile insert that lost a race
       // with the 5-minute claim window. Logging in is still the way out.
-      const message: string = err?.message || "Registration failed";
+      const message: string = errorMessage(err) || "Registration failed";
       if (message.includes("row-level security")) {
         setExistingEmail(true);
       } else {

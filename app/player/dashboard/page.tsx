@@ -13,6 +13,7 @@ import MobileNavDrawer from "@/components/MobileNavDrawer";
 import SiteNav from "@/components/SiteNav";
 import FideRatingChart, { type FideRatingPoint } from "./FideRatingChart";
 import { categoryLabel } from "@/lib/tournament-labels";
+import type { Player } from "@/lib/AuthContext";
 
 type WishlistTournament = {
   id: string;
@@ -37,6 +38,8 @@ function formatDate(dateStr: string): string {
 export default function PlayerDashboardPage() {
   const router = useRouter();
   const { user, userType, loading: authLoading } = useAuth();
+  // Profile fields exist only on a player; every read below is behind a player check.
+  const player = user as Player | null;
   useThemePreference();
   const { showToast } = useToast();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -104,7 +107,7 @@ export default function PlayerDashboardPage() {
       const { data: wishlistData, error: wishlistError } = await supabase
         .from("player_favorite_tournaments")
         .select("tournament_id")
-        .eq("player_id", (user as any).id);
+        .eq("player_id", user.id);
 
       if (wishlistError || !wishlistData?.length) {
         setTournaments([]);
@@ -143,7 +146,7 @@ export default function PlayerDashboardPage() {
 
       setRecommendedLoading(true);
       try {
-        const results = await getPersonalizedTournaments((user as any).id);
+        const results = await getPersonalizedTournaments(user.id);
         setRecommended(results);
       } catch {
         setRecommended([]);
@@ -212,8 +215,8 @@ export default function PlayerDashboardPage() {
               </h2>
               <div style={{ display: "grid", gap: "0.5rem", color: "var(--text-secondary)", fontSize: "0.95rem" }}>
                 <p>{user.email}</p>
-                {(user as any).rating ? <p>Rating: {(user as any).rating}</p> : null}
-                {(user as any).fide_id ? <p>FIDE ID: {(user as any).fide_id}</p> : null}
+                {player?.rating ? <p>Rating: {player?.rating}</p> : null}
+                {player?.fide_id ? <p>FIDE ID: {player?.fide_id}</p> : null}
               </div>
             </div>
           )}
@@ -270,7 +273,7 @@ export default function PlayerDashboardPage() {
           {/* Invite a friend (issue #123). Additive section, standalone card,
               does not touch the welcome card or saved-tournaments list above
               or below it. */}
-          {user && userType === "player" && (user as any).referral_code ? (
+          {user && userType === "player" && player?.referral_code ? (
             <div className="card" style={{ marginBottom: "2rem" }}>
               <h2 className="font-display" style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "0.5rem", color: "var(--text-primary)" }}>
                 Invite a friend
@@ -294,14 +297,14 @@ export default function PlayerDashboardPage() {
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {typeof window !== "undefined" ? window.location.origin : ""}/?ref={(user as any).referral_code}
+                  {typeof window !== "undefined" ? window.location.origin : ""}/?ref={player?.referral_code}
                 </code>
                 <button
                   type="button"
                   className="btn btn-primary"
                   style={{ flexShrink: 0 }}
                   onClick={async () => {
-                    const shareUrl = `${window.location.origin}/?ref=${(user as any).referral_code}`;
+                    const shareUrl = `${window.location.origin}/?ref=${player?.referral_code}`;
 
                     if (navigator.share) {
                       try {

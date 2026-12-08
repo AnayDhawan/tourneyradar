@@ -30,7 +30,10 @@ const TileLayer = dynamic(() => import("react-leaflet").then((m) => m.TileLayer)
 const Marker = dynamic(() => import("react-leaflet").then((m) => m.Marker), { ssr: false });
 const Popup = dynamic(() => import("react-leaflet").then((m) => m.Popup), { ssr: false });
 const MarkerClusterGroup = dynamic(
-  () => import("react-leaflet-cluster").then((m) => m.default as unknown as React.ComponentType<any>),
+  () =>
+    import("react-leaflet-cluster").then(
+      (m) => m.default as unknown as React.ComponentType<{ chunkedLoading?: boolean; children?: React.ReactNode }>,
+    ),
   { ssr: false },
 );
 
