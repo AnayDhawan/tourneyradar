@@ -73,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setLoading(false);
           return;
         }
-      } catch (err) {
+      } catch {
         // Ignore 406 errors, continue checking other tables
       }
 
@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setLoading(false);
           return;
         }
-      } catch (err) {
+      } catch {
         // Not an admin
       }
 
