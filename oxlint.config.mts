@@ -67,7 +67,6 @@ export default defineConfig({
     'no-unused-vars': 'off',
     'no-useless-assignment': 'off',
     'prefer-const': 'off',
-    'react/button-has-type': 'off',
     'typescript/no-explicit-any': 'off',
     'unicorn/prefer-set-has': 'off',
   },

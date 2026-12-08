@@ -231,6 +231,7 @@ export default function PlayerLoginPage() {
               </div>
               <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
                 <button
+                  type="button"
                   onClick={() => setShowForgotPassword(false)}
                   className="btn"
                   style={{ background: 'var(--surface-elevated)', border: '2px solid var(--border)', color: "var(--text-primary)" }}
@@ -238,6 +239,7 @@ export default function PlayerLoginPage() {
                   Cancel
                 </button>
                 <button
+                  type="button"
                   onClick={handleForgotPassword}
                   disabled={resetLoading}
                   className="btn btn-primary"

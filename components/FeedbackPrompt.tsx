@@ -177,6 +177,7 @@ export default function FeedbackPrompt() {
       }}
     >
       <button
+        type="button"
         ref={closeBtnRef}
         onClick={handleLater}
         style={{

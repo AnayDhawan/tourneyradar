@@ -100,7 +100,7 @@ export default function WishlistCalendarFeed() {
       )}
 
       {feed.status === "off" && (
-        <button className="btn btn-primary" onClick={() => change("POST")} disabled={busy}>
+        <button type="button" className="btn btn-primary" onClick={() => change("POST")} disabled={busy}>
           {busy ? "Creating..." : "Create my calendar link"}
         </button>
       )}
@@ -116,7 +116,7 @@ export default function WishlistCalendarFeed() {
               onFocus={(event) => event.currentTarget.select()}
               style={{ flex: 1, minWidth: "220px" }}
             />
-            <button className="btn btn-primary" onClick={() => copy(feed.url)}>
+            <button type="button" className="btn btn-primary" onClick={() => copy(feed.url)}>
               {copied ? "Copied" : "Copy"}
             </button>
           </div>
@@ -124,6 +124,7 @@ export default function WishlistCalendarFeed() {
           <div style={{ marginTop: "1rem" }}>
             {!confirming ? (
               <button
+                type="button"
                 className="btn"
                 onClick={() => setConfirming(true)}
                 style={{ background: "var(--surface-elevated)", color: "var(--text-primary)" }}
@@ -138,6 +139,7 @@ export default function WishlistCalendarFeed() {
                 </p>
                 <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
                   <button
+                    type="button"
                     className="btn"
                     onClick={() => change("PUT")}
                     disabled={busy}
@@ -146,6 +148,7 @@ export default function WishlistCalendarFeed() {
                     {busy ? "Regenerating..." : "Yes, regenerate"}
                   </button>
                   <button
+                    type="button"
                     className="btn"
                     onClick={() => setConfirming(false)}
                     disabled={busy}
