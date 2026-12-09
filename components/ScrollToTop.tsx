@@ -25,6 +25,7 @@ export default function ScrollToTop() {
 
   return (
     <button
+      type="button"
       onClick={scrollToTop}
       style={{
         position: 'fixed',

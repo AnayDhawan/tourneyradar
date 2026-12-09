@@ -16,7 +16,10 @@ const MapContainer = dynamic(
 const TileLayer = dynamic(() => import("react-leaflet").then((m) => m.TileLayer), { ssr: false });
 const Marker = dynamic(() => import("react-leaflet").then((m) => m.Marker), { ssr: false });
 const MarkerClusterGroup = dynamic(
-  () => import("react-leaflet-cluster").then((m) => m.default as unknown as React.ComponentType<any>),
+  () =>
+    import("react-leaflet-cluster").then(
+      (m) => m.default as unknown as React.ComponentType<{ chunkedLoading?: boolean; children?: React.ReactNode }>,
+    ),
   { ssr: false },
 );
 
@@ -44,7 +47,7 @@ export default function MapPreviewCard({ tournaments }: MapPreviewCardProps) {
   const [icon, setIcon] = useState<DivIcon | null>(null);
   useEffect(() => {
     let cancelled = false;
-    import("leaflet").then((L) => {
+    void import("leaflet").then((L) => {
       if (!cancelled) setIcon(tournamentMarkerIcon(L));
     });
     return () => {

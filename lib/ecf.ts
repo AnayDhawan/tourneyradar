@@ -88,7 +88,7 @@ function num(v: number | string | null | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-const UK_NATIONS = ['england', 'scotland', 'wales', 'northern ireland'];
+const UK_NATIONS = new Set(['england', 'scotland', 'wales', 'northern ireland']);
 
 /**
  * The ECF is England's federation and its venues mostly leave country empty or say "United Kingdom", so a row is
@@ -98,7 +98,7 @@ export function countryOf(venue: EcfVenue | null): { country: string; country_co
   const raw = (venue?.country ?? '').trim();
   const lower = raw.toLowerCase();
   if (!raw || lower === 'united kingdom' || lower === 'uk' || lower === 'great britain') return { country: 'England', country_code: 'GB' };
-  if (UK_NATIONS.includes(lower)) return { country: raw.replace(/\b\w/g, (c) => c.toUpperCase()), country_code: 'GB' };
+  if (UK_NATIONS.has(lower)) return { country: raw.replace(/\b\w/g, (c) => c.toUpperCase()), country_code: 'GB' };
   const code = countryNameToCode(raw);
   return code ? { country: raw, country_code: code } : { country: 'England', country_code: 'GB' };
 }

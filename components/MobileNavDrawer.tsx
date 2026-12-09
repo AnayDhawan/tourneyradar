@@ -115,7 +115,7 @@ export default function MobileNavDrawer({ open, onClose, userType, showThemeTogg
       >
         <div className="mobile-drawer-header">
           <span className="mobile-drawer-brand font-display">Tourney<span className="brand-radar">Radar</span></span>
-          <button ref={closeRef} className="mobile-drawer-close" onClick={onClose} aria-label="Close menu">
+          <button type="button" ref={closeRef} className="mobile-drawer-close" onClick={onClose} aria-label="Close menu">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
               <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>

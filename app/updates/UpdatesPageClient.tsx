@@ -35,7 +35,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
     }
     lastIndex = match.index + match[0].length;
   }
-  if (lastIndex < text.length) nodes.push(<Fragment key={key++}>{text.slice(lastIndex)}</Fragment>);
+  if (lastIndex < text.length) nodes.push(<Fragment key={key}>{text.slice(lastIndex)}</Fragment>);
   return nodes;
 }
 

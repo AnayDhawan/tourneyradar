@@ -21,7 +21,7 @@ interface Props {
 
 export default function MapComponent({ tournaments }: Props) {
   const mapRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<any>(null);
+  const markersRef = useRef<L.FeatureGroup | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -40,7 +40,7 @@ export default function MapComponent({ tournaments }: Props) {
     }).addTo(mapRef.current);
 
     // @ts-expect-error - markerClusterGroup is added by leaflet.markercluster
-    markersRef.current = L.markerClusterGroup({
+    const cluster: L.FeatureGroup = L.markerClusterGroup({
       chunkedLoading: true,
       maxClusterRadius: 50,
       spiderfyOnMaxZoom: true,
@@ -48,7 +48,8 @@ export default function MapComponent({ tournaments }: Props) {
       zoomToBoundsOnClick: true,
     });
 
-    mapRef.current.addLayer(markersRef.current);
+    markersRef.current = cluster;
+    mapRef.current.addLayer(cluster);
 
     return () => {
       if (mapRef.current) {

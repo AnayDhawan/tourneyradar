@@ -59,7 +59,7 @@ export default function WishlistPage() {
       const { data: wishlistData, error: wishlistError } = await supabase
         .from("player_favorite_tournaments")
         .select("tournament_id")
-        .eq("player_id", (user as any).id);
+        .eq("player_id", user.id);
 
       if (wishlistError || !wishlistData?.length) {
         setTournaments([]);
@@ -84,7 +84,7 @@ export default function WishlistPage() {
     }
 
     if (user && userType === "player") {
-      loadWishlist();
+      void loadWishlist();
     }
   }, [user, userType]);
 
@@ -94,7 +94,7 @@ export default function WishlistPage() {
     const { error } = await supabase
       .from("player_favorite_tournaments")
       .delete()
-      .eq("player_id", (user as any).id)
+      .eq("player_id", user.id)
       .eq("tournament_id", tournamentId);
 
     if (!error) {
@@ -169,6 +169,7 @@ export default function WishlistPage() {
                       </a>
                     )}
                     <button
+                      type="button"
                       onClick={() => removeFromWishlist(t.id)}
                       className="btn"
                       style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", background: "var(--error)", color: "white", border: "none" }}

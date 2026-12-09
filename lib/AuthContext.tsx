@@ -5,7 +5,7 @@ import { supabase } from "./supabase";
 
 type UserType = "player" | "admin" | null;
 
-type Player = {
+export type Player = {
   id: string;
   name: string;
   email: string;
@@ -73,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setLoading(false);
           return;
         }
-      } catch (err) {
+      } catch {
         // Ignore 406 errors, continue checking other tables
       }
 
@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setLoading(false);
           return;
         }
-      } catch (err) {
+      } catch {
         // Not an admin
       }
 
@@ -122,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await checkAuth();
     };
 
-    initAuth();
+    void initAuth();
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {

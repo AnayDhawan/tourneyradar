@@ -15,14 +15,17 @@ interface MonthlyCount {
   count: number;
 }
 
-function CustomTooltip({ active, payload, label }: any) {
+type TooltipEntry = { dataKey: string; name: string; value: number; color: string };
+type TooltipProps = { active?: boolean; payload?: TooltipEntry[]; label?: string };
+
+function CustomTooltip({ active, payload, label }: TooltipProps) {
   if (!active || !payload?.length) return null;
   return (
     <div className="card" style={{ padding: "0.75rem 1rem", fontSize: "0.875rem", minWidth: "140px" }}>
       <div style={{ fontWeight: 600, marginBottom: "0.4rem", color: "var(--text-primary)" }}>
         {label}
       </div>
-      {payload.map((p: any) => (
+      {payload.map((p) => (
         <div key={p.dataKey} style={{ color: p.color, marginTop: "0.2rem" }}>
           {p.name}: <strong>{p.value.toLocaleString()}</strong>
         </div>

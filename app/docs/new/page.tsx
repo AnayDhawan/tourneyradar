@@ -60,7 +60,7 @@ export default function NewDocPage() {
       setCheckingLimit(false);
     }
 
-    checkLimit();
+    void checkLimit();
     return () => {
       cancelled = true;
     };
