@@ -103,6 +103,39 @@ export default function WidgetPage() {
           </div>
 
           <div className="card" style={{ marginBottom: "2rem" }}>
+            <h2 className="font-display" style={cardHeading}>Add the widget to your site</h2>
+            <div style={{ ...bodyText, display: "grid", gap: "1rem" }}>
+              <div>
+                <h3>WordPress.com</h3>
+                <ol className="list-decimal" style={{ paddingLeft: "1.25rem" }}>
+                  <li>Edit the page and use the block inserter to add a Custom HTML block.</li>
+                  <li>Choose Edit HTML, paste the snippet, and update the page.</li>
+                  <li>If WordPress removes the iframe, check that hosting features are active on a paid plan. You can also link to the URL in the snippet instead.</li>
+                </ol>
+                <a className="underline" style={{ color: "var(--primary-text)" }} href="https://wordpress.com/support/wordpress-editor/blocks/custom-html-block/">WordPress.com Custom HTML help</a>
+              </div>
+              <div>
+                <h3>Squarespace</h3>
+                <ol className="list-decimal" style={{ paddingLeft: "1.25rem" }}>
+                  <li>Edit the page and choose Add Block, then Code.</li>
+                  <li>Open the block settings, choose HTML, leave Display Source off, and paste the snippet.</li>
+                  <li>If your plan filters iframes, use the URL in the snippet as a link. Code blocks can render iframes on Core, Plus, and Advanced plans.</li>
+                </ol>
+                <a className="underline" style={{ color: "var(--primary-text)" }} href="https://support.squarespace.com/hc/en-us/articles/206543167-Add-custom-code-to-a-page-with-code-blocks">Squarespace Code Block help</a>
+              </div>
+              <div>
+                <h3>Wix Editor</h3>
+                <ol className="list-decimal" style={{ paddingLeft: "1.25rem" }}>
+                  <li>Open Add Elements, then Embed Code and Popular Embeds. Add an Embed HTML element.</li>
+                  <li>Select the element, choose Enter Code, paste the snippet, and click Apply.</li>
+                  <li>If the snippet does not render, try Embed a site and paste only the HTTPS URL from the snippet.</li>
+                </ol>
+                <a className="underline" style={{ color: "var(--primary-text)" }} href="https://support.wix.com/en/article/wix-editor-embedding-a-site-or-a-widget">Wix Editor embed help</a>
+              </div>
+            </div>
+          </div>
+
+          <div className="card" style={{ marginBottom: "2rem" }}>
             <h2 className="font-display" style={cardHeading}>Preview</h2>
             <iframe
               key={embedSearch(options)}
