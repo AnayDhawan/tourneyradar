@@ -253,9 +253,10 @@ export default function HomePageClient({ initialTournaments, stats }: Props) {
       const st = normalizeString(t.state);
       const country = normalizeString(t.country);
       const location = normalizeString(t.location);
+      const city = normalizeString(t.city);
 
       if (search) {
-        const hay = `${name} ${location} ${st} ${t.id}`.toLowerCase();
+        const hay = `${name} ${location} ${city} ${st} ${t.id}`.toLowerCase();
         if (!hay.includes(search)) return false;
       }
 

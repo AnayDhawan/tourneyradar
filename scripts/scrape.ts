@@ -19,6 +19,7 @@ import {
   type UpcomingWindow,
 } from '../lib/fed-listing';
 import { geocodeWithFallback, GeocodeTier, TieredCoordinates } from '../lib/geocoding';
+import { placeColumns, splitLocation } from '../lib/location';
 import { isPlausibleStartDate } from '../lib/dates';
 import { fetchKnownTournaments, selectLinksToScrape, REFRESH_AFTER_DAYS } from '../lib/known-ids';
 import {
@@ -236,6 +237,11 @@ interface ScrapedTournament {
   start_date: string;
   end_date: string;
   city: string;
+  /** The whole Chess-Results Location line, '' when it is only the place name. Geocoder input. */
+  address: string;
+  /** Indian state and locality, set by the geocoder when it resolves them. */
+  state?: string;
+  locality?: string;
   country: string;
   country_code: string;
   time_control: string;
@@ -499,8 +505,7 @@ async function scrapeTournament(browser: Browser, url: string): Promise<ScrapedT
 
     const countryCode = getCountryCode(data.federation);
     const country = getCountryName(data.federation);
-    let city = data.location || country;
-    if (city.includes(',')) city = city.split(',')[0].trim();
+    const { city, address } = splitLocation(data.location, country);
 
     return {
       id: `cr_${idMatch[1]}`,
@@ -508,6 +513,7 @@ async function scrapeTournament(browser: Browser, url: string): Promise<ScrapedT
       start_date: dates.start,
       end_date: dates.end,
       city,
+      address,
       country,
       country_code: countryCode,
       time_control: data.timeControl || '',
@@ -712,9 +718,7 @@ async function pushTournaments(tournaments: ScrapedTournament[]): Promise<number
       name: t.name,
       date: t.start_date,
       end_date: t.end_date,
-      location: t.city,
-      city: t.city,
-      state: t.country,
+      ...placeColumns(t),
       country: t.country,
       country_code: t.country_code,
       time_control: t.time_control,
@@ -940,12 +944,12 @@ async function main() {
 
       for (let i = 0; i < tournaments.length; i++) {
         const t = tournaments[i];
-        const key = `${t.city}|${t.country}|${t.country_code}`;
+        const key = `${t.city}|${t.address}|${t.country}|${t.country_code}`;
 
         if (!cache.has(key)) {
           let coords: TieredCoordinates | null = null;
           try {
-            coords = await geocodeWithFallback(t.city, t.country, t.country_code);
+            coords = await geocodeWithFallback(t.city, t.country, t.country_code, t.address);
           } catch (err) {
             await logScraperFailure(`geocode:${key}`, errorMessage(err));
           }
@@ -966,6 +970,8 @@ async function main() {
         if (coords) {
           t.lat = coords.lat;
           t.lng = coords.lng;
+          t.state = coords.state;
+          t.locality = coords.locality;
         }
 
         process.stdout.write(`\r  ${i + 1}/${tournaments.length}`);
