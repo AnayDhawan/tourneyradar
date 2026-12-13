@@ -193,7 +193,8 @@ async function main() {
       if (tournaments.length === 0) continue;
 
       const unsubscribeUrl = `${SITE_URL}/player/unsubscribe/${player.unsubscribe_token ?? ''}`;
-      await sendDigestEmail(player.email, tournaments, unsubscribeUrl);
+      const moreUrl = `${SITE_URL}/country/${player.home_country_code?.toLowerCase() ?? ''}`;
+      await sendDigestEmail(player.email, tournaments, unsubscribeUrl, moreUrl);
 
       emailsSent++;
       tournamentsCovered += tournaments.length;

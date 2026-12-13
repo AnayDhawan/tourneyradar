@@ -49,8 +49,25 @@ function tournamentLink(t: Tournament): string {
   return t.external_link || t.source_url || `https://tourneyradar.com/tournaments/${t.id}`;
 }
 
-function buildHtml(tournaments: Tournament[], unsubscribeUrl: string): string {
-  const rows = tournaments
+// One email lists at most this many tournaments. A federation's first full scrape can add
+// hundreds at once; the rest sit behind a link instead of in the inbox.
+export const DIGEST_MAX_LISTED = 15;
+
+function buildHtml(tournaments: Tournament[], unsubscribeUrl: string, moreUrl?: string): string {
+  const listed = tournaments.slice(0, DIGEST_MAX_LISTED);
+  const hidden = tournaments.length - listed.length;
+  const moreLabel = `and ${hidden} more`;
+  const moreRow =
+    hidden > 0
+      ? `
+        <tr>
+          <td style="padding:12px 0;font-size:14px;">
+            ${moreUrl ? `<a href="${escapeHtml(moreUrl)}" style="color:#1a1a1a;font-weight:600;">${moreLabel}, see them all</a>` : moreLabel}
+          </td>
+        </tr>`
+      : '';
+
+  const rows = listed
     .map((t) => {
       const name = escapeHtml(t.name);
       const location = escapeHtml(tournamentLocation(t));
@@ -64,7 +81,7 @@ function buildHtml(tournaments: Tournament[], unsubscribeUrl: string): string {
           </td>
         </tr>`;
     })
-    .join('');
+    .join('') + moreRow;
 
   return `
     <div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;">
@@ -84,13 +101,15 @@ function buildHtml(tournaments: Tournament[], unsubscribeUrl: string): string {
 
 /**
  * Sends one batched digest email listing newly-scraped tournaments that
- * match a player's saved preferences. Throws on failure so the caller
+ * match a player's saved preferences, capped at DIGEST_MAX_LISTED with the
+ * remainder behind `moreUrl`. Throws on failure so the caller
  * (scripts/send-digest.ts) can count/log it rather than silently drop it.
  */
 export async function sendDigestEmail(
   to: string,
   tournaments: Tournament[],
-  unsubscribeUrl: string
+  unsubscribeUrl: string,
+  moreUrl?: string
 ): Promise<void> {
   if (tournaments.length === 0) return;
 
@@ -104,7 +123,7 @@ export async function sendDigestEmail(
     from: FROM_ADDRESS,
     to,
     subject,
-    html: buildHtml(tournaments, unsubscribeUrl),
+    html: buildHtml(tournaments, unsubscribeUrl, moreUrl),
   });
 
   if (error) {

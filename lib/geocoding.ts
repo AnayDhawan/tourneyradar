@@ -80,29 +80,73 @@ export const INDIAN_STATES = [
   "Lakshadweep",
 ];
 
+export interface GeocodeHit {
+  lat: number;
+  lng: number;
+  /** Indian state, only for IN and only when Google names one from INDIAN_STATES. */
+  state?: string;
+  /** Locality (city or town) Google resolved the address to, only for IN. */
+  locality?: string;
+}
+
+interface GoogleAddressComponent {
+  long_name: string;
+  types: string[];
+}
+
+// Google answers an address it cannot place by returning the whole country or state, flagged
+// partial_match, centred on the area. That is not a venue hit: 587 of 1341 Indian rows ended
+// up on the India centre this way (2026-12-13), invisible to any nearby or city search.
+const COARSE_RESULT_TYPES = new Set(["country", "administrative_area_level_1"]);
+
+function isCoarseResult(types: string[] | undefined): boolean {
+  return (types ?? []).some((type) => COARSE_RESULT_TYPES.has(type));
+}
+
+// The `region` bias is a ccTLD, which is "uk" for Great Britain and the lowercase ISO code otherwise.
+function regionBias(countryCode: string): string {
+  const code = countryCode.toLowerCase();
+  return code === "gb" ? "uk" : code;
+}
+
+function componentName(components: GoogleAddressComponent[], type: string): string | undefined {
+  return components.find((c) => c.types?.includes(type))?.long_name;
+}
+
 /**
  * Google Maps Geocoding API - converts address to exact coordinates
- * Returns null if geocoding fails (API key missing, address not found, etc.)
+ * Returns null if geocoding fails (API key missing, address not found, or Google could only
+ * place the address at country or state level)
  */
-export async function geocodeAddress(address: string): Promise<{ lat: number; lng: number } | null> {
+export async function geocodeAddress(address: string, countryCode?: string): Promise<GeocodeHit | null> {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-  
+
   if (!apiKey) {
     return null;
   }
 
   try {
-    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`;
+    const region = countryCode ? `&region=${regionBias(countryCode)}` : "";
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}${region}&key=${apiKey}`;
 
     const response = await fetch(url);
     const data = await response.json();
 
     if (data.status === "OK" && data.results.length > 0) {
-      const location = data.results[0].geometry.location;
-      return {
-        lat: location.lat,
-        lng: location.lng
-      };
+      const best = data.results[0];
+      if (isCoarseResult(best.types)) return null;
+
+      const location = best.geometry.location;
+      const hit: GeocodeHit = { lat: location.lat, lng: location.lng };
+
+      if (countryCode === "IN") {
+        const components: GoogleAddressComponent[] = best.address_components ?? [];
+        const state = componentName(components, "administrative_area_level_1");
+        if (state && INDIAN_STATES.includes(state)) hit.state = state;
+        const locality = componentName(components, "locality");
+        if (locality) hit.locality = locality;
+      }
+      return hit;
     } else {
       return null;
     }
@@ -169,6 +213,23 @@ const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
   'toronto': { lat: 43.6532, lng: -79.3832 },
   'sao paulo': { lat: -23.5505, lng: -46.6333 },
   'buenos aires': { lat: -34.6037, lng: -58.3816 },
+};
+
+// The Indian cities in the table above, with the place a geocoded hit would report for them.
+const INDIA_CITY_PLACE: Record<string, { locality: string; state: string }> = {
+  'mumbai': { locality: 'Mumbai', state: 'Maharashtra' },
+  'delhi': { locality: 'Delhi', state: 'Delhi' },
+  'new delhi': { locality: 'New Delhi', state: 'Delhi' },
+  'chennai': { locality: 'Chennai', state: 'Tamil Nadu' },
+  'kolkata': { locality: 'Kolkata', state: 'West Bengal' },
+  'bangalore': { locality: 'Bengaluru', state: 'Karnataka' },
+  'bengaluru': { locality: 'Bengaluru', state: 'Karnataka' },
+  'hyderabad': { locality: 'Hyderabad', state: 'Telangana' },
+  'pune': { locality: 'Pune', state: 'Maharashtra' },
+  'ahmedabad': { locality: 'Ahmedabad', state: 'Gujarat' },
+  'jaipur': { locality: 'Jaipur', state: 'Rajasthan' },
+  'lucknow': { locality: 'Lucknow', state: 'Uttar Pradesh' },
+  'goa': { locality: 'Goa', state: 'Goa' },
 };
 
 // Country center coordinates (fallback). Exported for use outside geocoding
@@ -258,18 +319,31 @@ export interface TieredCoordinates {
   lat: number;
   lng: number;
   tier: GeocodeTier;
+  /** Indian state, set by the Google tier and by the city table for IN only. */
+  state?: string;
+  /** Locality (city or town), set the same way as `state`. */
+  locality?: string;
 }
 
+/**
+ * `city` is the place name Chess-Results shows (usually a venue). `address` is the whole
+ * Location line (venue, street, city, PIN) when the page gave one: a venue name alone often
+ * resolves to nothing finer than the country, so the lookups use the address when present.
+ */
 export async function geocodeWithFallback(
   city: string,
   country: string,
-  countryCode?: string
+  countryCode?: string,
+  address?: string
 ): Promise<TieredCoordinates | null> {
   const normalizedCity = city.toLowerCase().trim();
 
   if (CITY_COORDINATES[normalizedCity]) {
-    return { ...CITY_COORDINATES[normalizedCity], tier: 'city_table' };
+    const place = countryCode === 'IN' ? INDIA_CITY_PLACE[normalizedCity] : undefined;
+    return { ...CITY_COORDINATES[normalizedCity], tier: 'city_table', ...place };
   }
+
+  const lookup = address?.trim() || city;
 
   const centroid = countryCode ? COUNTRY_COORDINATES[countryCode] : undefined;
 
@@ -283,14 +357,14 @@ export async function geocodeWithFallback(
   // straight to Nominatim instead of logging a noisy "key not found" error
   // on every unresolved address.
   if (process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY) {
-    const address = country ? `${city}, ${country}` : city;
-    const google = await geocodeAddress(address);
+    const query = country ? `${lookup}, ${country}` : lookup;
+    const google = await geocodeAddress(query, countryCode);
     if (google) {
       return { ...google, tier: 'google' };
     }
   }
 
-  const nominatim = await geocodeWithNominatim(city, country);
+  const nominatim = await geocodeWithNominatim(lookup, country);
   if (nominatim) {
     return { ...nominatim, tier: 'nominatim' };
   }
