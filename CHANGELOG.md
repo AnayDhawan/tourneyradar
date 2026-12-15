@@ -27,6 +27,7 @@ All notable changes to this project are documented here. Format based on
 - Playwright smoke specs for account deletion and tournament submission, run against a mocked Supabase and mocked API routes so they need no secrets and touch no live service (#284).
 
 ### Changed
+- A scrape now expires only the tournament and country pages whose rows changed, not all 20,000+ tournament pages. The scraper compares each row with the stored copy and writes the changed ids (`--changed-out`); the workflow sends them to `POST /api/revalidate`, which expires those paths. With no list, a malformed one, or more than 3,000 ids, it still expires every page. Cuts ISR writes on Vercel Hobby, which ran over its 200K a month limit. The route also compares the bearer token in constant time.
 - `/stats` Monthly traffic section: stat tiles for the latest month with change against the month before, a settings row (bars, line, area or table; visitors, page views or both; monthly or running total) and a table view, replacing the fixed bar chart. The logged numbers moved to `lib/traffic.ts`.
 - The dataset export and the player wishlist and dashboard queries only read published tournaments, matching every other read of the table (#239).
 - The Content-Security-Policy is enforced (it ran report-only first; no violations across eleven production pages), and framing is blocked with `frame-ancestors 'none'` and `X-Frame-Options: DENY`.

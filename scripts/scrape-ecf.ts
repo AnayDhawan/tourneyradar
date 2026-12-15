@@ -7,11 +7,13 @@
 // names the site. Online events are skipped. An event that is already listed from Chess-Results (same scoring as
 // lib/dedup.ts, plus the cross-source match in lib/ecf.ts) is skipped so it is not shown twice. A row whose content has not changed is not written again, so a
 // second run in a row changes nothing. Rows carry source = 'ecf' and link back to the ECF event page.
+import * as fs from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { DUPLICATE_SCORE_THRESHOLD, pairScore, type DedupCandidate } from '../lib/dedup';
 import { fetchDuplicateIds, fetchPublishedUpcoming, rowToCandidate } from '../lib/dedup-stored';
 import { ECF_ID_PREFIX, ECF_SOURCE, dedupeEcfBatch, ecfEventToRow, ecfPageUrl, matchesStoredEvent, plainText, type EcfEvent, type EcfRow, type EcfSkipReason } from '../lib/ecf';
 import { geocodeWithFallback } from '../lib/geocoding';
+import { planFromRows } from '../lib/revalidation';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -22,6 +24,11 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 
 const DRY_RUN = process.argv.includes('--dry-run');
+// Where to write the pages this run changed, for POST /api/revalidate (see lib/revalidation.ts).
+const CHANGED_OUT = (() => {
+  const i = process.argv.indexOf('--changed-out');
+  return i !== -1 ? (process.argv[i + 1] ?? null) : null;
+})();
 const USER_AGENT = 'TourneyRadar/3.0 (+https://tourneyradar.vercel.app; weekly chess tournament directory sync)';
 const PAGE_PAUSE_MS = 2000;
 const MAX_PAGES = 20;
@@ -213,12 +220,22 @@ async function main() {
   }
 
   let saved = 0;
+  const savedRows: DbRow[] = [];
   for (const r of toWrite) {
     const { error } = await supabase.from('tournaments').upsert({ ...r, scraped_at: new Date().toISOString() }, { onConflict: 'id' });
     if (error) await log('failed', `[ecf] upsert ${r.id}: ${error.message}`);
-    else saved++;
+    else {
+      saved++;
+      savedRows.push(r);
+    }
   }
   console.log(`  Saved ${saved}/${toWrite.length} (${geocoded} geocoded)\n`);
+  if (CHANGED_OUT) {
+    // Only the rows written above are new or changed; the rest were skipped as unchanged.
+    const plan = planFromRows(savedRows.map((next) => ({ next })));
+    fs.writeFileSync(CHANGED_OUT, JSON.stringify(plan));
+    console.log(`  ${plan.ids.length} tournament page(s) changed, written to ${CHANGED_OUT}\n`);
+  }
   // Same shape as the Chess-Results regions, so the status page lists ECF beside them.
   if (saved === toWrite.length) await log('success', `[region:ecf] success: ${saved} tournaments (${unchanged} unchanged, ${alreadyListed.length} already on Chess-Results, ${skipped.online} online skipped)`);
   else await log('failed', `[ecf] only ${saved} of ${toWrite.length} rows written`);

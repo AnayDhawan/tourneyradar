@@ -20,6 +20,7 @@ import {
 } from '../lib/fed-listing';
 import { geocodeWithFallback, GeocodeTier, TieredCoordinates } from '../lib/geocoding';
 import { placeColumns, splitLocation } from '../lib/location';
+import { fetchStoredRows, mergePlans, planFromRows, type ChangedEntry } from '../lib/revalidation';
 import { isPlausibleStartDate } from '../lib/dates';
 import { fetchKnownTournaments, selectLinksToScrape, REFRESH_AFTER_DAYS } from '../lib/known-ids';
 import {
@@ -96,7 +97,8 @@ async function logDedupSummary(mergedCount: number, groups: DuplicateGroup[]): P
 // Compares the published upcoming rows already in the table, which the in-batch dedup never
 // sees (a copy from an earlier run is compared with nothing), and unpublishes the dropped
 // copies instead of deleting them. With dryRun it only prints the groups and their scores.
-async function dedupStoredRows(dryRun: boolean): Promise<void> {
+// Each id it unpublishes is also pushed onto `flippedOut`, so the caller can expire those pages.
+async function dedupStoredRows(dryRun: boolean, flippedOut?: string[]): Promise<void> {
   const rows = await fetchPublishedUpcoming(supabase);
   const { exact: groups, review } = classifyGroups(findStoredDuplicates(rows), rows);
   const ids = droppedIds(groups);
@@ -137,6 +139,7 @@ async function dedupStoredRows(dryRun: boolean): Promise<void> {
       .in('id', chunk)
       .eq('status', 'published');
     if (error) throw new Error(`could not set status "${DUPLICATE_STATUS}": ${error.message}`);
+    flippedOut?.push(...chunk);
   }
 
   const detail = groups
@@ -181,9 +184,9 @@ function cleanupDeps(): CleanupDeps {
 }
 
 // Never lets a clean-up problem fail a scrape that already saved its data.
-async function dedupStoredRowsSafely(): Promise<void> {
+async function dedupStoredRowsSafely(flippedOut?: string[]): Promise<void> {
   try {
-    await dedupStoredRows(false);
+    await dedupStoredRows(false, flippedOut);
   } catch (err) {
     console.error(`  Stored-row dedup failed: ${errorMessage(err)}`);
     await logScraperFailure('dedup', errorMessage(err));
@@ -696,7 +699,36 @@ const REGION_MAP: Record<string, string[]> = {
 };
 
 // ========== PUSH TO SUPABASE ==========
-async function pushTournaments(tournaments: ScrapedTournament[]): Promise<number> {
+// The columns a scrape writes for one tournament (scraped_at is added at upsert time).
+function tournamentRow(t: ScrapedTournament) {
+  return {
+    id: t.id,
+    name: t.name,
+    date: t.start_date,
+    end_date: t.end_date,
+    ...placeColumns(t),
+    country: t.country,
+    country_code: t.country_code,
+    time_control: t.time_control,
+    rounds: t.rounds,
+    organizer_name: t.organizer,
+    source: 'chess-results',
+    source_url: t.source_url,
+    external_link: t.external_link,
+    lat: t.lat,
+    lng: t.lng,
+    status: 'published',
+    category: detectCategoryFromTimeControl(t.time_control),
+    format: 'Swiss',
+    fide_rated: detectFideRatedFromRatingCalculation(t.rating_calculation),
+    min_rating: t.min_rating,
+    max_rating: t.max_rating,
+  };
+}
+
+// When `changed` is given, every saved row is also compared with what was stored before the
+// upsert and pushed onto it, so the caller can tell /api/revalidate which pages to expire.
+async function pushTournaments(tournaments: ScrapedTournament[], changed?: ChangedEntry[]): Promise<number> {
   let saved = 0;
   // The upsert below writes status 'published'. Rows an earlier run flagged as duplicates are
   // skipped so they are not re-published on every scrape.
@@ -707,38 +739,32 @@ async function pushTournaments(tournaments: ScrapedTournament[]): Promise<number
     console.error(`  Could not check for flagged duplicates, pushing everything: ${errorMessage(err)}`);
   }
   if (flagged.size > 0) console.log(`  Skipping ${flagged.size} row(s) already flagged as duplicates`);
+
+  const rows = tournaments.filter(t => !flagged.has(t.id)).map(tournamentRow);
+  // With no stored copy a row counts as changed, so a failed read only costs extra page rewrites.
+  let stored = new Map<string, Record<string, unknown>>();
+  if (changed && rows.length > 0) {
+    try {
+      stored = await fetchStoredRows(supabase, rows.map(r => r.id), Object.keys(rows[0]));
+    } catch (err) {
+      console.error(`  Could not read the stored rows, treating every row as changed: ${errorMessage(err)}`);
+    }
+  }
+
   for (const t of tournaments) {
     if (flagged.has(t.id)) {
       // Counted as handled: callers fail the run when saved < pushed.
       saved++;
       continue;
     }
+    const row = tournamentRow(t);
     const { error } = await supabase.from('tournaments').upsert({
-      id: t.id,
-      name: t.name,
-      date: t.start_date,
-      end_date: t.end_date,
-      ...placeColumns(t),
-      country: t.country,
-      country_code: t.country_code,
-      time_control: t.time_control,
-      rounds: t.rounds,
-      organizer_name: t.organizer,
-      source: 'chess-results',
-      source_url: t.source_url,
-      external_link: t.external_link,
-      lat: t.lat,
-      lng: t.lng,
-      status: 'published',
-      category: detectCategoryFromTimeControl(t.time_control),
-      format: 'Swiss',
-      fide_rated: detectFideRatedFromRatingCalculation(t.rating_calculation),
-      min_rating: t.min_rating,
-      max_rating: t.max_rating,
+      ...row,
       scraped_at: new Date().toISOString()
     }, { onConflict: 'id' });
     if (!error) {
       saved++;
+      changed?.push({ next: row, stored: stored.get(row.id) });
     } else {
       await logScraperFailure(`pushTournaments:${t.id}`, error.message);
     }
@@ -751,6 +777,8 @@ async function main() {
   const pushFrom = getArg('--push-from');
   const regionArg = getArg('--region');
   const outputArg = getArg('--output');
+  // With --push-from: where to write the pages this run changed, for POST /api/revalidate.
+  const changedOut = getArg('--changed-out');
 
   const cleanup = cleanupModeFromArgs(process.argv);
   if (cleanup.error) {
@@ -811,7 +839,8 @@ async function main() {
     }
 
     console.log(`\n  Pushing ${deduped.length} tournaments to Supabase...`);
-    const saved = await pushTournaments(deduped);
+    const changedRows: ChangedEntry[] = [];
+    const saved = await pushTournaments(deduped, changedOut ? changedRows : undefined);
     console.log(`  Saved ${saved}/${deduped.length}\n`);
     if (saved < deduped.length) {
       // Do not write the success row the freshness badge reads, and fail the CI job.
@@ -821,7 +850,15 @@ async function main() {
       return;
     }
     await logScraperSuccess('merged', saved);
-    await dedupStoredRowsSafely();
+    const unpublished: string[] = [];
+    await dedupStoredRowsSafely(unpublished);
+    if (changedOut) {
+      // The workflow sends this to /api/revalidate. A run that never reaches this line leaves no
+      // file, and the workflow then expires every tournament page, the safe direction.
+      const plan = mergePlans(planFromRows(changedRows), { ids: unpublished, countries: [] });
+      fs.writeFileSync(changedOut, JSON.stringify(plan));
+      console.log(`  ${plan.ids.length} tournament page(s) in ${plan.countries.length} country page(s) changed, written to ${changedOut}`);
+    }
     return;
   }
 
