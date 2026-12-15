@@ -206,11 +206,13 @@ jobs:
     steps:
       - download all artifacts → artifacts/
       - node -e "concat 10 JSONs → merged-tournaments.json"
-      - run: npm run scrape:ci -- --push-from merged-tournaments.json
-      - curl POST $SITE_URL/api/revalidate   # purges the `tournaments` cache tag; skipped without SITE_URL and CRON_SECRET
+      - run: npm run scrape:ci -- --push-from merged-tournaments.json --changed-out changed-tournaments.json
+      - curl POST $SITE_URL/api/revalidate   # purges the `tournaments` cache tag plus the pages in changed-tournaments.json; skipped without SITE_URL and CRON_SECRET
 ```
 
 After the push, the merge job calls `POST /api/revalidate` (bearer `CRON_SECRET`), which runs `revalidateTag('tournaments', 'max')`. The homepage, `/dataset` and `/status` caches carry that tag, so they refresh on the next visit instead of waiting out their TTL (30 minutes for the homepage, 1 hour for the others). The step is skipped when the `SITE_URL` or `CRON_SECRET` repository secrets are not set.
+
+Tournament and country pages are expired by path, and only for what the run changed. Every tournament page rewrite is a metered ISR write (Vercel Hobby includes 200K a month, and the site has 20,000+ tournament pages that crawlers reach), so expiring all of them after each scrape ran the plan over its limit. `pushTournaments` reads the stored copy of each row it is about to upsert and compares every column it writes, except `scraped_at`; new rows and rows that differ, plus any row the stored-row dedup unpublishes, go into `changed-tournaments.json` as `{ "ids": [...], "countries": [...] }`. The ECF job does the same with `changed-ecf.json`. The workflow sends the file as the request body, and the route expires `/tournaments/<id>` for each id and `/country/<code>` for each country (`lib/revalidation.ts`). With no body, a malformed body, or more than 3,000 ids (a new region, a geocoder fix) the route expires every tournament and country page, as it did before. A page nobody requests again costs no write.
 
 Why not Vercel Cron? `docs/ARCHITECTURE.md` notes Puppeteer + Chromium exceeds Vercel's 10 s function timeout. The Vercel cron at `app/api/cron/scrape-tournaments/route.ts` exists only to log activity; heavy work stays on Actions. `vercel.json` cron (`0 2 * * *` daily) is the lightweight trigger counterpart.
 
@@ -253,7 +255,8 @@ Resolved since the version of this doc that shipped with issue #129: geocoding's
 | `lib/countryMap.ts` | FIDE 3-letter → ISO-2 mapping used by `getCountryCode` |
 | `.github/workflows/scrape.yml` | 10-way matrix + merge job, weekly cron |
 | `app/api/cron/scrape-tournaments/route.ts` | Vercel cron shim (logs only) |
-| `app/api/revalidate/route.ts` | Purges the `tournaments` cache tag after a scrape (bearer `CRON_SECRET`) |
+| `app/api/revalidate/route.ts` | Purges the `tournaments` cache tag after a scrape, and the pages the scrape changed (bearer `CRON_SECRET`) |
+| `lib/revalidation.ts` | Decides which rows changed and builds and validates the change list the route takes |
 | `vercel.json` | Cron schedule + headers |
 | `supabase/migrations/*scraper_logs*` | Observability table DDL |
 | `supabase/migrations/*tournament_history*` | Append-only history table + trigger DDL |

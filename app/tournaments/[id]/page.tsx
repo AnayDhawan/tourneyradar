@@ -15,8 +15,9 @@ type Props = {
 };
 
 // Render each tournament on first request, then cache it for a week. The data only
-// changes when the weekly scrape runs, and /api/revalidate expires these pages right
-// after it, so a shorter interval would only rewrite unchanged pages. Each rewrite is a
+// changes when the weekly scrape runs, and /api/revalidate expires the pages of the rows
+// that scrape changed right after it (lib/revalidation.ts), so a shorter interval would
+// only rewrite unchanged pages. Each rewrite is a
 // metered ISR write, and crawlers reach thousands of these pages. A cached render
 // completes before the response starts, so a missing row answers with a real 404. A
 // dynamic render here streams behind app/loading.tsx, so notFound() would run after
