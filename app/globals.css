@@ -48,6 +48,8 @@
          of their amber so it still reads as TR. */
       --grid-line: rgba(37, 99, 235, 0.05);
       --grid-line-bold: rgba(37, 99, 235, 0.09);
+      /* Chevron for .form-select; stroke matches --text-muted. */
+      --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     }
 
     [data-theme="dark"] {
@@ -72,6 +74,7 @@
       --shadow-lg: rgba(0, 0, 0, 0.4);
       --grid-line: rgba(59, 130, 246, 0.07);
       --grid-line-bold: rgba(59, 130, 246, 0.12);
+      --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     }
     
     * {
@@ -925,6 +928,24 @@
       outline: none;
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    /* Chrome pins the native select arrow to the border regardless of
+       padding, so hide it and draw a chevron as a background image instead. */
+    .form-select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 2.5rem;
+      background-color: var(--surface-elevated);
+      background-image: var(--select-chevron);
+      background-repeat: no-repeat;
+      background-position: right 1rem center;
+      background-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .form-select::-ms-expand {
+      display: none;
     }
     
     /* View Toggle Buttons */
