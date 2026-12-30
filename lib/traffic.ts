@@ -26,6 +26,7 @@ export const trafficMonths: readonly TrafficMonth[] = [
   { month: "2026-09", visitors: 3590, pageViews: 5740 },
   { month: "2026-10", visitors: 1873, pageViews: 3690 },
   { month: "2026-11", visitors: 6974, pageViews: 9435 },
+  { month: "2026-12", visitors: 3479, pageViews: 6494 },
 ];
 
 export type TrafficMetric = "visitors" | "pageViews";
