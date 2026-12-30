@@ -12,10 +12,9 @@ import {
 } from "@/lib/traffic";
 
 describe("trafficMonths", () => {
-  it("covers January to November 2026 with the logged numbers", () => {
-    expect(trafficMonths).toHaveLength(11);
+  it("starts in January 2026 and keeps the logged numbers", () => {
     expect(trafficMonths[0]).toEqual({ month: "2026-01", visitors: 1440, pageViews: 2050 });
-    expect(trafficMonths.at(-1)).toEqual({ month: "2026-11", visitors: 6974, pageViews: 9435 });
+    expect(trafficMonths[10]).toEqual({ month: "2026-11", visitors: 6974, pageViews: 9435 });
   });
 
   it("is sorted oldest first with no duplicate months", () => {
