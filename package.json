@@ -61,7 +61,7 @@
     "oxlint": "^1.98.0",
     "playwright": "^1.63.0",
     "tailwindcss": "^4",
-    "tsrs": "7.1.0-rc.1",
+    "tsrs": "7.1.0-rc.3",
     "tsx": "^4.23.16",
     "typescript": "^6",
     "vite": "^8.4.4",
