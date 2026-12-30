@@ -400,6 +400,9 @@
       padding: 0.5rem 0.625rem;
       border-radius: 8px;
       text-decoration: none;
+      /* .nav-links a sets nowrap for the top-level links; the dropdown items
+         live inside .nav-links too and their descriptions must wrap. */
+      white-space: normal;
       transition: background-color 0.2s;
     }
 
